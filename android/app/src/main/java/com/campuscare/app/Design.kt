@@ -19,17 +19,18 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.*
 
-val Ink = Color(0xFF202932)
-val Muted = Color(0xFF677580)
-val Teal = Color(0xFF164E50)
-val Yellow = Color(0xFFF5C842)
-val Canvas = Color(0xFFF4F5F7)
-val Line = Color(0xFFE5E8EB)
+val Ink = Color(0xFF2E241E)
+val Muted = Color(0xFF6E6259)
+// Brick red, the same pen colour as the website. The name stays so no screen code changes.
+val Teal = Color(0xFFB0432F)
+val Yellow = Color(0xFFE9B949)
+val Canvas = Color(0xFFFAF6EF)
+val Line = Color(0xFFEADFD0)
 val Coral = Color(0xFFE95850)
 val categories = listOf("Electrical", "Plumbing", "Furniture", "Classroom technology", "Drinking water", "Appliances", "Lifts", "Gym equipment", "Other")
 
 @Composable fun CampusTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = lightColorScheme(primary = Teal, onPrimary = Color.White, primaryContainer = Color(0xFFE4EFED), onPrimaryContainer = Teal, secondary = Yellow, secondaryContainer = Color(0xFFFFF2C4), onSecondaryContainer = Ink, tertiary = Coral, background = Canvas, surface = Color.White, surfaceVariant = Canvas, onSurfaceVariant = Muted, onSurface = Ink, onBackground = Ink, outline = Line), content = content)
+    MaterialTheme(colorScheme = lightColorScheme(primary = Teal, onPrimary = Color.White, primaryContainer = Color(0xFFF8E4DC), onPrimaryContainer = Teal, secondary = Yellow, secondaryContainer = Color(0xFFFFF2C4), onSecondaryContainer = Ink, tertiary = Coral, background = Canvas, surface = Color(0xFFFFFDF9), surfaceVariant = Canvas, onSurfaceVariant = Muted, onSurface = Ink, onBackground = Ink, outline = Line), content = content)
 }
 fun categoryIcon(name: String): ImageVector = when (name) {
     "Electrical" -> Icons.Outlined.Bolt

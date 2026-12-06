@@ -20,73 +20,67 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  /* Console, graphite: three ground steps, pale ink, hairlines cut from one surface. */
-  --color-paper: oklch(17% 0.008 250);
-  --color-paper-2: oklch(21% 0.009 250);
-  --color-paper-3: oklch(13.5% 0.007 250);
-  --color-hover: oklch(25% 0.01 250);
-  --color-ink: oklch(95% 0.005 250);
-  --color-ink-2: oklch(83% 0.008 250);
-  --color-ink-3: oklch(71% 0.01 250);
-  --color-rule: oklch(31% 0.01 250);
-  --color-rule-2: oklch(42% 0.012 250);
-  /* A field edge clears 3:1 against every ground step. */
-  --color-edge: oklch(57% 0.012 250);
-  /* Two meanings. Amber is a person: an operator, the current step, the one primary control.
-     Cool is an instrument: a reading, a time, an id, a score the system computed. */
-  --color-signal: oklch(82% 0.15 80);
-  --color-signal-ink: oklch(18% 0.04 75);
-  --color-signal-soft: oklch(29% 0.05 80);
-  --color-cool: oklch(77% 0.12 245);
-  --color-cool-soft: oklch(29% 0.05 245);
-  /* Ok and bad exist for status and diffs only. */
-  --color-ok: oklch(76% 0.15 150);
-  --color-ok-soft: oklch(24.5% 0.03 150);
-  --color-bad: oklch(70% 0.17 25);
-  --color-bad-soft: oklch(24.5% 0.035 25);
-  --color-error: oklch(72% 0.15 27);
-  --color-success: oklch(76% 0.13 150);
-  --color-focus: oklch(82% 0.15 80);
-  --color-scrim: oklch(10% 0.006 250 / 0.72);
-  /* Data colours: the dataviz reference palette's dark steps, in fixed order. Slot 0 is "Other". */
-  --color-category-0: oklch(62% 0.006 90);
-  --color-category-1: oklch(63% 0.16 254);
-  --color-category-2: oklch(63% 0.17 42);
-  --color-category-3: oklch(62% 0.12 163);
-  --color-category-4: oklch(66% 0.14 75);
-  --color-category-5: oklch(62% 0.17 358);
-  --color-category-6: oklch(55% 0.18 142);
-  --color-category-7: oklch(67% 0.13 283);
-  --color-category-8: oklch(65% 0.17 23);
-  /* Status, by Console's meanings: waiting on a person is amber, a repair under way is the instrument blue. */
+  /* Campus notebook: warm paper, dark ink, a brick-red pen for the one action that matters. */
+  --color-paper: oklch(97.5% 0.012 85);
+  --color-paper-2: oklch(99.4% 0.005 85);
+  --color-paper-3: oklch(94.5% 0.016 82);
+  --color-hover: oklch(93% 0.02 80);
+  --color-ink: oklch(24% 0.02 50);
+  --color-ink-2: oklch(36% 0.02 50);
+  --color-ink-3: oklch(48% 0.018 55);
+  --color-rule: oklch(88% 0.018 75);
+  --color-rule-2: oklch(80% 0.022 70);
+  --color-edge: oklch(64% 0.02 65);
+  --color-signal: oklch(52% 0.16 32);
+  --color-signal-ink: oklch(99% 0.01 85);
+  --color-signal-soft: oklch(94% 0.035 45);
+  --color-cool: oklch(45% 0.1 250);
+  --color-cool-soft: oklch(94% 0.025 245);
+  --color-ok: oklch(48% 0.12 150);
+  --color-ok-soft: oklch(94.5% 0.04 150);
+  --color-bad: oklch(50% 0.17 25);
+  --color-bad-soft: oklch(95% 0.03 25);
+  --color-error: oklch(50% 0.17 25);
+  --color-success: oklch(48% 0.12 150);
+  --color-focus: oklch(55% 0.14 250);
+  --color-scrim: oklch(25% 0.02 50 / 0.45);
+  --color-category-0: oklch(60% 0.01 70);
+  --color-category-1: oklch(52% 0.13 250);
+  --color-category-2: oklch(60% 0.15 45);
+  --color-category-3: oklch(55% 0.1 165);
+  --color-category-4: oklch(68% 0.13 85);
+  --color-category-5: oklch(55% 0.15 355);
+  --color-category-6: oklch(52% 0.14 140);
+  --color-category-7: oklch(52% 0.12 290);
+  --color-category-8: oklch(55% 0.16 25);
   --color-status-good: var(--color-ok);
-  --color-status-warning: var(--color-signal);
-  --color-status-serious: oklch(74% 0.14 50);
+  --color-status-warning: oklch(62% 0.14 70);
+  --color-status-serious: oklch(58% 0.15 45);
   --color-status-critical: var(--color-bad);
   --color-status-active: var(--color-cool);
   --color-status-idle: var(--color-ink-3);
-  --color-status-void: oklch(52% 0.01 250);
-  --color-chart-grid: oklch(26% 0.008 250);
-  --color-chart-axis: oklch(36% 0.01 250);
-  --color-on-fill: oklch(15% 0.01 250);
-  --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-display);
-  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
-  --radius-card: 10px;
-  --radius-control: 6px;
-  --radius-chip: 4px;
-  --radius-pill: 6px;
-  --shadow-card: none;
-  --tracking-display: -0.03em;
-  --tracking-title: -0.015em;
+  --color-status-void: oklch(70% 0.01 70);
+  --color-chart-grid: oklch(91% 0.012 75);
+  --color-chart-axis: oklch(78% 0.015 70);
+  --color-on-fill: oklch(99% 0.005 85);
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+  --font-body: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  --radius-card: 14px;
+  --radius-control: 9px;
+  --radius-chip: 999px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 0 oklch(85% 0.02 70), 0 6px 18px -10px oklch(40% 0.04 60 / 0.25);
+  --tracking-display: -0.01em;
+  --tracking-title: 0em;
 }
 /* Console (Hallmark) for CampusCare. shadcn already owns --accent (a hover surface) and --muted
    (a quiet background), so the theme's amber is --color-signal and its muted grey --color-ink-3. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
   /* The organisation's saved colour (Settings, Accent colour) is written here at runtime
      (app/campuscare.tsx). It marks the organisation's name; amber keeps the actions. */
-  --color-org: oklch(63% 0.16 254);
+  --color-org: oklch(52% 0.13 250);
   --space-3xs: 2px;
   --space-2xs: 4px;
   --space-xs: 8px;
@@ -115,7 +109,7 @@
   --z-toast: 500;
   --z-tooltip: 600;
   --rule-hair: 1px;
-  --display-weight: 500;
+  --display-weight: 600;
   --control-h: 36px;
   --control-h-sm: 32px;
   /* shadcn's own variables, pointed at the tokens above. */
@@ -137,7 +131,7 @@
   --border: var(--color-rule);
   --input: var(--color-rule-2);
   --ring: var(--color-focus);
-  --radius: 10px;
+  --radius: 14px;
   --sidebar: var(--color-paper-3);
   --sidebar-foreground: var(--color-ink-2);
   --sidebar-primary: var(--color-signal);

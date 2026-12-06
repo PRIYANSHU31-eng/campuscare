@@ -3,7 +3,7 @@
 import {useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 import {InputOTP, InputOTPGroup, InputOTPSlot} from '@/components/ui/input-otp';
-import {Field, Busy} from './ui';
+import {Field, Busy, BrandMark} from './ui';
 import {accessAction, type AccessStatus} from './access-client';
 import BmsitInformation from './bmsit-information';
 
@@ -74,27 +74,27 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
  }
 
  return <main className="signin-page"><div className="signin-shell">
-  <header className="signin-top"><div className="brand">CampusCare</div></header>
+  <header className="signin-top"><BrandMark/></header>
   <section className="signin-main">
-   <h1>{challenge ? <>Check your<br/>college mailbox.</> : <>Sign in with your<br/>BMSIT email.</>}</h1>
-   <p className="lead">{challenge ? <>Enter the six-digit code sent to <strong>{challenge.email}</strong>. It expires after five minutes.</> : <>Report a facility issue at BMSIT and follow the repair from anywhere.</>}</p>
-   {status.configured === false && <div role="alert" className="error-box">Email delivery is being configured. Contact the CampusCare administrator; access remains locked until verification is available.</div>}
+   <h1>{challenge ? <>We sent you<br/>a code</> : <>Spotted something<br/>broken on campus?</>}</h1>
+   <p className="lead">{challenge ? <>Enter the six-digit code sent to <strong>{challenge.email}</strong>. It works for 5 minutes.</> : <>Sign in with your BMSIT email, report it in a minute, and see when it gets fixed.</>}</p>
+   {status.configured === false && <div role="alert" className="error-box">Sign-in emails are not set up yet, so nobody can log in right now. Please check with the CampusCare admin.</div>}
    {(error || (!hideInitialError && initialError)) && <div role="alert" className="error-box">{error || initialError}</div>}
    {!challenge && <form onSubmit={send}>
     <Field label="BMSIT email address" type="email" value={email} onChange={setEmail} required maxLength={200} autoComplete="email" placeholder="yourname@bmsit.in" disabled={busy}/>
-    <div className="notice">Use <strong>@bmsit.in</strong> or <strong>@bmsit.ac.in</strong>. Students need an approved current-student record and an active batch.</div>
+    <div className="notice">Use your <strong>@bmsit.in</strong> or <strong>@bmsit.ac.in</strong> address. Students can sign in once their batch has been added by the admin.</div>
     <Button type="submit" disabled={busy || status.configured === false || !email.trim()}>{busy && <Busy/>}Send sign-in code</Button>
    </form>}
    {challenge && <form onSubmit={verify}>
     <label htmlFor="college-otp">Email verification code</label>
     <InputOTP id="college-otp" aria-label="Email verification code" maxLength={6} pattern="^[0-9]*$" value={code} onChange={setCode} disabled={busy || expired} autoComplete="one-time-code" inputMode="numeric"><InputOTPGroup>{Array.from({length: 6}, (_, index) => <InputOTPSlot key={index} index={index}/>)}</InputOTPGroup></InputOTP>
-    <p className="body-copy">{expired ? 'This code expired. Request a new one.' : 'Check your inbox and spam folder. Never share this code.'}</p>
+    <p className="body-copy">{expired ? 'That code has expired, ask for a new one below.' : 'Not there? Have a look in spam. Please don\'t share this code with anyone.'}</p>
     <Button type="submit" disabled={busy || expired || code.length !== 6}>{busy && <Busy/>}Verify and continue</Button>
    </form>}
    {challenge && <><Button type="button" variant="outline" onClick={() => void send()} disabled={busy || status.configured === false || wait > 0}>{wait > 0 ? `Request another code in ${wait}s` : 'Send a new code'}</Button><button type="button" disabled={busy} className="button-link" onClick={anotherEmail}>Use another email</button></>}
-   <p className="signin-note">Sign in directly with your email code. Location is required only when reporting a new issue.</p>
+   <p className="signin-note">No password needed. We only ask for your location when you report a new problem.</p>
   </section>
   <BmsitInformation/>
-  <footer className="signin-foot">BMSIT, first campus pilot</footer>
+  <footer className="signin-foot">Made for BMSIT students and staff · campus pilot</footer>
  </div></main>;
 }

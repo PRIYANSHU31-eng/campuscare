@@ -1,14 +1,14 @@
 'use client';
 
 import {lazy, Suspense, useEffect, useState} from 'react';
-import {Busy} from './ui';
+import {Busy, BrandMark} from './ui';
 import VerificationPanel from './signin-panel';
 import {accessStatus, type AccessStatus} from './access-client';
 
 const CampusCare = lazy(() => import('./campuscare'));
 
 function WorkspaceLoading() {
- return <main className="loading-page"><span className="brand">CampusCare</span><h2>Opening your workspace</h2><Busy/></main>;
+ return <main className="loading-page"><BrandMark/><h2>Opening your workspace</h2><Busy/></main>;
 }
 
 export default function CampusCareEntry() {

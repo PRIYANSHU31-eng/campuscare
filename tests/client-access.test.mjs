@@ -40,7 +40,7 @@ const bundle=await build({entryPoints:['app/campuscare.tsx'],bundle:true,write:f
   if(args.path==='react/jsx-runtime')return {contents:"export const jsx=(type,props)=>({type,props});export const jsxs=jsx;export const Fragment='fragment';"};
   if(args.path==='lucide-react')return {contents:placeholders(iconNames)};
   if(args.path==='next/image')return {contents:"export default function Image(){return null;}"};
-  if(args.path==='./ui')return {contents:placeholders(['Picker','Field','Empty','Busy','CategoryChip','PriorityBadge','Avatar','Meter'])+"\nexport const {api,read}=globalThis.__campuscareClientTest;export const initials=()=>'';export const ago=()=>'';"};
+  if(args.path==='./ui')return {contents:placeholders(['Picker','Field','Empty','Busy','CategoryChip','PriorityBadge','Avatar','Meter','BrandMark'])+"\nexport const {api,read}=globalThis.__campuscareClientTest;export const initials=()=>'';export const ago=()=>'';"};
   if(args.path==='./access-panel')return {contents:placeholders(['VerificationPanel','StudentAccessPanel'])+"\nexport const {accessStatus}=globalThis.__campuscareClientTest;export const signOut=async()=>{};"};
   if(args.path==='./signin-panel')return {contents:"export default function VerificationPanel(){return null;}"};
   if(args.path==='./access-client')return {contents:"export const {accessStatus}=globalThis.__campuscareClientTest;export const signOut=async()=>{};"};
