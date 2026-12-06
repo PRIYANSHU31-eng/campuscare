@@ -73,4 +73,28 @@ class DeviceEvidence(private val context: Context) {
         check(bytes.size <= 5 * 1024 * 1024) { "Photo is too large. Please retake it." }
         bytes
     }
+
+    /** The fingerprint of the photo exactly as it will be uploaded, or null if it cannot be worked out. */
+    suspend fun fingerprint(jpeg: ByteArray): String? = withContext(Dispatchers.Default) { photoFingerprint(jpeg) }
+}
+
+/**
+ * dHash of a JPEG the way the website works it out: decode the stored file, draw it at 9 × 8 with bilinear
+ * filtering (what a canvas does by default), then compare neighbouring grey values. Hashing the encoded file,
+ * not the camera bitmap, keeps JPEG noise from flipping bits when a reviewer's browser checks the same photo.
+ */
+fun photoFingerprint(jpeg: ByteArray): String? {
+    return try {
+        val decoded = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size) ?: return null
+        val small = Bitmap.createScaledBitmap(decoded, 9, 8, true)
+        val pixels = IntArray(72)
+        small.getPixels(pixels, 0, 9, 0, 0, 9, 8)
+        if (small !== decoded) small.recycle()
+        decoded.recycle()
+        PhotoFingerprint.dHash(PhotoFingerprint.grey(pixels))
+    } catch (e: Exception) {
+        null
+    } catch (e: OutOfMemoryError) {
+        null
+    }
 }

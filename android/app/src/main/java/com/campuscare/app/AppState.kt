@@ -13,6 +13,8 @@ class AppState(val api: ApiClient) {
     var loading by mutableStateOf(false)
     var error by mutableStateOf("")
     var detail by mutableStateOf<JSONObject?>(null)
+    /** Staff triage from GET op=insights, loaded when the To do tab opens. */
+    var insights by mutableStateOf<JSONObject?>(null)
     var authenticated by mutableStateOf(false)
     val organisations get() = bootstrap?.arr("organisations")?.objects().orEmpty()
     val organisation get() = organisations.find { it.string("id") == orgId } ?: JSONObject()
@@ -26,7 +28,7 @@ class AppState(val api: ApiClient) {
         first.string("id") == second.string("id") && first.string("email").trim().equals(second.string("email").trim(), true)
     fun clearAccess() {
         requestEpoch.incrementAndGet(); api.cancelPendingRequests()
-        bootstrap = null; workspace = JSONObject(); detail = null; orgId = ""; authenticated = false
+        bootstrap = null; workspace = JSONObject(); detail = null; insights = null; orgId = ""; authenticated = false
     }
     suspend fun connect() {
         val generation = requestEpoch.incrementAndGet()
@@ -47,6 +49,7 @@ class AppState(val api: ApiClient) {
             clearAccess(); throw ApiException(401, "Your account changed. Verify your BMSIT email again.", true)
         }
         if (!sameIdentity(user, nextUser)) detail = null
+        if (!sameIdentity(user, nextUser) || id != orgId) insights = null
         bootstrap = result
         orgId = id
         workspace = nextWorkspace
@@ -61,7 +64,13 @@ class AppState(val api: ApiClient) {
         }
         workspace = next
     }
-    suspend fun selectOrg(id: String) { orgId = id; detail = null; workspace = JSONObject(); refresh() }
+    suspend fun selectOrg(id: String) { orgId = id; detail = null; insights = null; workspace = JSONObject(); refresh() }
+    suspend fun loadInsights() {
+        if (orgId.isEmpty() || !canReview) { insights = null; return }
+        val generation = requestEpoch.get(); val id = orgId
+        val next = api.insights(id)
+        if (generation == requestEpoch.get() && id == orgId) insights = next
+    }
     suspend fun openTicket(id: String) { val generation = requestEpoch.get(); val next = api.detail(orgId, id); if (generation == requestEpoch.get()) detail = next }
     suspend fun action(name: String, values: JSONObject = JSONObject()) = api.request(name, values.put("orgId", orgId))
 }

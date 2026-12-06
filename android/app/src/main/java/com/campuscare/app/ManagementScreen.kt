@@ -1,5 +1,6 @@
 package com.campuscare.app
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -54,19 +55,19 @@ fun ManagementScreen(state: AppState, page: String, onBack: () -> Unit, onChange
     val edit: (ManagementEditor) -> Unit = { error = ""; success = ""; editor = it }
 
     Scaffold(
-        containerColor = Canvas,
+        containerColor = Paper,
         topBar = {
-            TopAppBar(title = { Text(page, fontWeight = FontWeight.SemiBold) }, navigationIcon = {
+            TopAppBar(title = { Text(page, fontWeight = FontWeight.Medium) }, navigationIcon = {
                 IconButton(onClick = onBack, enabled = !busy) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
                 }
-            }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Canvas))
+            }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Paper))
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            if (page != "Create workspace") Text(state.organisation.string("name"), color = Muted, fontSize = 14.sp)
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Teal)
+            Text(state.organisation.string("name"), color = Ink3, fontSize = 14.sp)
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Ink2, trackColor = Hairline)
             if (error.isNotBlank() && editor == null && deactivate == null) Notice(error, error = true)
             if (success.isNotBlank()) Notice(success)
             when (page) {
@@ -77,13 +78,6 @@ fun ManagementScreen(state: AppState, page: String, onBack: () -> Unit, onChange
                         state.action("save_settings", payload)
                         state.bootstrap = state.api.bootstrap()
                         state.refresh()
-                    }
-                }
-                "Create workspace" -> CreateWorkspaceForm(busy) { payload ->
-                    perform("Workspace created. Add your sites, locations and members to get started.") {
-                        val result = state.api.request("create_org", payload)
-                        state.bootstrap = state.api.bootstrap()
-                        state.selectOrg(result.string("orgId"))
                     }
                 }
                 else -> Notice("This management page is unavailable.", error = true)
@@ -111,7 +105,7 @@ fun ManagementScreen(state: AppState, page: String, onBack: () -> Unit, onChange
                         state.action("deactivate_member", jsonObject("memberId" to person.string("id")))
                         state.refresh()
                     }
-                }) { Text(if (busy) "Saving…" else "Deactivate", color = Coral) }
+                }) { Text(if (busy) "Saving…" else "Deactivate", color = Bad) }
             }, dismissButton = { TextButton(onClick = { deactivate = null }, enabled = !busy) { Text("Cancel") } })
     }
 }
@@ -129,40 +123,40 @@ private fun LocationManagement(state: AppState, busy: Boolean, edit: (Management
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(site.string("name"), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text(if (site.bool("enabled")) "Reporting enabled" else "Reporting disabled", color = Muted, fontSize = 13.sp)
+                    Text(site.string("name"), fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                    Text(if (site.bool("enabled")) "Reporting enabled" else "Reporting disabled", color = Ink3, fontSize = 13.sp)
                 }
                 if (state.isAdmin) IconButton(enabled = !busy, onClick = { edit(ManagementEditor("site", site)) }) {
-                    Icon(Icons.Outlined.Edit, contentDescription = "Edit ${site.string("name")}", tint = Teal)
+                    Icon(Icons.Outlined.Edit, contentDescription = "Edit ${site.string("name")}", tint = Ink2)
                 }
             }
             if (state.isAdmin) {
-                Text("Boundary: ${coordinateText(site)} · ${site.int("radius")} m radius", color = Muted, fontSize = 12.sp)
+                Text("Boundary: ${coordinateText(site)} · ${site.int("radius")} m radius", color = Ink3, fontSize = 12.sp)
                 TextButton(enabled = !busy, onClick = { edit(ManagementEditor("building", siteId = siteId)) }) {
                     Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Add building or zone")
                 }
             }
             val siteBuildings = buildings.filter { it.string("site_id") == siteId }
-            if (siteBuildings.isEmpty()) Text("No buildings or zones configured.", color = Muted)
+            if (siteBuildings.isEmpty()) Text("No buildings or zones configured.", color = Ink3)
             siteBuildings.forEach { building ->
-                HorizontalDivider(color = Line)
+                HorizontalDivider(color = Hairline)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(building.string("name"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                    Text(building.string("name"), Modifier.weight(1f), fontWeight = FontWeight.Medium)
                     if (state.isAdmin) IconButton(enabled = !busy, onClick = {
                         edit(ManagementEditor("building", building, siteId))
-                    }) { Icon(Icons.Outlined.Edit, "Edit ${building.string("name")}", Modifier.size(20.dp), tint = Teal) }
+                    }) { Icon(Icons.Outlined.Edit, "Edit ${building.string("name")}", Modifier.size(20.dp), tint = Ink2) }
                 }
                 val rooms = locations.filter { it.string("building_id") == building.string("id") }
                 rooms.groupBy { it.string("floor") }.forEach { (floor, floorRooms) ->
-                    Text(floor, color = Teal, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(floor, color = Ink2, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     floorRooms.forEach { room ->
                         Row(Modifier.fillMaxWidth().padding(start = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(room.string("name"), Modifier.weight(1f), fontSize = 14.sp)
-                            if (room.bool("private")) Text("Private", fontSize = 12.sp, color = Muted)
+                            if (room.bool("private")) Text("Private", fontSize = 12.sp, color = Ink3)
                         }
                     }
                 }
-                if (rooms.isEmpty()) Text("No reporting areas yet.", color = Muted, fontSize = 13.sp)
+                if (rooms.isEmpty()) Text("No reporting areas yet.", color = Ink3, fontSize = 13.sp)
                 if (state.isAdmin) TextButton(enabled = !busy, onClick = {
                     edit(ManagementEditor("area", siteId = siteId, buildingId = building.string("id")))
                 }) { Text("Add room or area") }
@@ -185,19 +179,19 @@ private fun PeopleManagement(state: AppState, busy: Boolean, edit: (ManagementEd
     people.forEach { person ->
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(person.string("name"), Modifier.weight(1f), fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                if (!person.bool("active")) Text("Inactive", color = Muted, fontSize = 12.sp)
-                else if (person.string("id") == state.member.string("id")) Text("You", color = Teal, fontSize = 12.sp)
+                Text(person.string("name"), Modifier.weight(1f), fontWeight = FontWeight.Medium, fontSize = 17.sp)
+                if (!person.bool("active")) Text("Inactive", color = Ink3, fontSize = 12.sp)
+                else if (person.string("id") == state.member.string("id")) Text("You", color = Signal, fontSize = 12.sp)
             }
-            Text(person.string("email"), color = Muted, fontSize = 14.sp)
+            Text(person.string("email"), color = Ink3, fontSize = 14.sp)
             Text(roleLabel(person.string("role")), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             val scope = person.string("site_scope")
             Text(if (person.string("role") == "admin" || scope == "*") "All sites" else {
                 scope.split(',').map { id -> sites.find { it.string("id") == id }?.string("name") ?: "Unavailable site" }.joinToString(", ")
-            }, color = Muted, fontSize = 13.sp)
-            if (person.string("user_id").isBlank() && person.bool("active")) Text("Awaiting first sign-in", color = Muted, fontSize = 12.sp)
+            }, color = Ink3, fontSize = 13.sp)
+            if (person.string("user_id").isBlank() && person.bool("active")) Text("Awaiting first sign-in", color = Ink3, fontSize = 12.sp)
             if (person.bool("active") && person.string("id") != state.member.string("id")) {
-                TextButton(onClick = { deactivate(person) }, enabled = !busy) { Text("Deactivate access", color = Coral) }
+                TextButton(onClick = { deactivate(person) }, enabled = !busy) { Text("Deactivate access", color = Bad) }
             }
         }
     }
@@ -207,7 +201,7 @@ private fun PeopleManagement(state: AppState, busy: Boolean, edit: (ManagementEd
 private fun WorkspaceSettings(state: AppState, busy: Boolean, save: (JSONObject) -> Unit) {
     val org = state.organisation
     Panel {
-        Text("Emergency contacts", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Emergency contacts", fontWeight = FontWeight.Medium, fontSize = 18.sp)
         Text(org.string("emergency_contact", "Contact your site administrator for emergency assistance."))
         Notice("For immediate danger, contact site security or the emergency contact directly. Do not approach a hazard to take a photo or wait for a complaint to be reviewed.")
     }
@@ -222,32 +216,17 @@ private fun WorkspaceSettings(state: AppState, busy: Boolean, save: (JSONObject)
         boundedNumber(accuracy, 5.0, 100.0) != null && boundedNumber(hours, 1.0, 720.0) != null &&
         validText(emergency) && validText(identifier)
     Panel {
-        Text("Workspace settings", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("Workspace settings", fontWeight = FontWeight.Medium, fontSize = 18.sp)
         FormField("Workspace name", name, { name = it })
         FormField("Brand colour (#RRGGBB)", color, { color = it })
         FormField("Maximum location uncertainty (5–100 m)", accuracy, { accuracy = it })
-        Text("Lower values require more accurate readings. Test the setting at your sites before changing it.", color = Muted, fontSize = 12.sp)
+        Text("Lower values require more accurate readings. Test the setting at your sites before changing it.", color = Ink3, fontSize = 12.sp)
         FormField("Response target (1–720 hours)", hours, { hours = it })
         FormField("Emergency contact / instructions", emergency, { emergency = it }, multiline = true)
         FormField("Member identifier label", identifier, { identifier = it })
         PrimaryButton(if (busy) "Saving…" else "Save settings", enabled = !busy && valid) {
             save(jsonObject("name" to name.trim(), "color" to color, "max_accuracy" to accuracy.toDouble(),
                 "response_hours" to hours.toDouble(), "emergency_contact" to emergency.trim(), "identifier_label" to identifier.trim()))
-        }
-    }
-}
-
-@Composable
-private fun CreateWorkspaceForm(busy: Boolean, save: (JSONObject) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("College") }
-    Notice("Create a separate workspace with its own members, sites, complaint records and maintenance teams.")
-    Panel {
-        FormField("Workspace name", name, { name = it })
-        Picker("Organisation type", type, listOf("College", "School", "Office", "Residential", "Other").map { it to it }, { type = it }, enabled = !busy)
-        if (type == "School") Text("School complaints are private to the reporter and authorised staff.", color = Muted, fontSize = 13.sp)
-        PrimaryButton(if (busy) "Creating…" else "Create workspace", enabled = !busy && validText(name)) {
-            save(jsonObject("name" to name.trim(), "type" to type))
         }
     }
 }
@@ -264,11 +243,11 @@ private fun ManagementFormDialog(
         else -> "Add member"
     }
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = Paper2, border = BorderStroke(1.dp, Hairline)) {
             Column(Modifier.fillMaxWidth().heightIn(max = 680.dp).imePadding()
                 .verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(title, Modifier.weight(1f), fontSize = 20.sp, fontWeight = FontWeight.Medium)
                     IconButton(onClick = onDismiss, enabled = !busy) { Icon(Icons.Outlined.Close, "Close form") }
                 }
                 if (error.isNotBlank()) Notice(error, error = true)
@@ -302,7 +281,7 @@ private fun BoundaryForm(state: AppState, editor: ManagementEditor, busy: Boolea
     FormField("Centre longitude (−180 to 180)", longitude, { longitude = it })
     FormField(if (isSite) "Radius (10–5000 m)" else "Radius (5–1000 m)", radius, { radius = it })
     if (isSite) Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text("Enable new reports", fontWeight = FontWeight.Medium); Text("Requires a configured building and room.", color = Muted, fontSize = 12.sp) }
+        Column(Modifier.weight(1f)) { Text("Enable new reports", fontWeight = FontWeight.Medium); Text("Requires a configured building and room.", color = Ink3, fontSize = 12.sp) }
         Switch(checked = enabled, onCheckedChange = { enabled = it }, enabled = !busy)
     }
     val lat = boundedNumber(latitude, -90.0, 90.0)
@@ -334,10 +313,10 @@ private fun AreaForm(state: AppState, editor: ManagementEditor, busy: Boolean, s
         .map { it.string("floor") }.distinct()
     if (existingFloors.isNotEmpty()) Picker("Use an existing floor", floor, existingFloors.map { it to it }, { floor = it }, enabled = !busy)
     FormField("Floor / level", floor, { floor = it })
-    Text("Use a consistent label such as Ground floor, Second floor or Outdoor.", color = Muted, fontSize = 12.sp)
+    Text("Use a consistent label such as Ground floor, Second floor or Outdoor.", color = Ink3, fontSize = 12.sp)
     FormField("Room / area name", name, { name = it })
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) { Text("Private area", fontWeight = FontWeight.Medium); Text("Complaints are restricted to authorised people.", color = Muted, fontSize = 12.sp) }
+        Column(Modifier.weight(1f)) { Text("Private area", fontWeight = FontWeight.Medium); Text("Complaints are restricted to authorised people.", color = Ink3, fontSize = 12.sp) }
         Switch(checked = privateArea, onCheckedChange = { privateArea = it }, enabled = !busy)
     }
     PrimaryButton(if (busy) "Saving…" else "Add area", enabled = !busy && choices.any { it.string("id") == buildingId } && validText(floor) && validText(name)) {
