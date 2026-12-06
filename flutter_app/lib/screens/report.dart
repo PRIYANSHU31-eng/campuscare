@@ -159,7 +159,7 @@ class _ReportScreenState extends State<ReportScreen> {
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 32), children: [
             _Steps(current: _step),
             const SizedBox(height: 18),
-            if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator(color: Palette.brick, backgroundColor: Palette.brickSoft)),
+            if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator(color: Palette.accent, backgroundColor: Palette.accentSoft)),
             if (_error.isNotEmpty) ...[Note(_error, error: true), const SizedBox(height: 14)],
             ...switch (_step) {
               0 => _whereStep(text),
@@ -173,6 +173,8 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   List<Widget> _whereStep(TextTheme text) => [
+        const Eyebrow('Step 1 of 3 · Where'),
+        const SizedBox(height: 12),
         Text("First, let's check you're on campus", style: text.headlineSmall),
         const SizedBox(height: 8),
         Text('We only check your location for new reports. It helps staff trust the report and find the spot.', style: text.bodyMedium),
@@ -207,6 +209,8 @@ class _ReportScreenState extends State<ReportScreen> {
         .take(3)
         .toList();
     return [
+      const Eyebrow('Step 2 of 3 · What'),
+      const SizedBox(height: 12),
       Text("What's broken, and where?", style: text.headlineSmall),
       const SizedBox(height: 6),
       Text("You're on campus. GPS can't tell floors apart, so pick the exact spot.", style: text.bodyMedium),
@@ -248,11 +252,11 @@ class _ReportScreenState extends State<ReportScreen> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in categories)
           ChoiceChip(
-            avatar: Icon(categoryIcon(c), size: 18, color: _category == c ? Colors.white : Palette.brick),
+            avatar: Icon(categoryIcon(c), size: 18, color: _category == c ? Colors.white : Palette.accent),
             label: Text(c),
             selected: _category == c,
             showCheckmark: false,
-            selectedColor: Palette.brick,
+            selectedColor: Palette.accent,
             backgroundColor: Palette.card,
             side: const BorderSide(color: Palette.line),
             labelStyle: TextStyle(color: _category == c ? Colors.white : Palette.ink2),
@@ -276,7 +280,7 @@ class _ReportScreenState extends State<ReportScreen> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _visibility == 'private',
-          activeThumbColor: Palette.brick,
+          activeThumbColor: Palette.accent,
           onChanged: (v) => setState(() => _visibility = v ? 'private' : 'shared'),
           title: const Text('Keep this private'),
           subtitle: const Text('Others will only see that the room has an issue, not your details.'),
@@ -307,6 +311,8 @@ class _ReportScreenState extends State<ReportScreen> {
   List<Widget> _photoStep(TextTheme text) {
     final left = ((115000 - (_now - _receivedAt)) / 1000).ceil().clamp(0, 115);
     return [
+      const Eyebrow('Step 3 of 3 · Photo'),
+      const SizedBox(height: 12),
       Text('Snap a photo of it', style: text.headlineSmall),
       const SizedBox(height: 6),
       Text('Show the broken item and a bit of what is around it. Please keep people out of the shot.', style: text.bodyMedium),
@@ -320,7 +326,7 @@ class _ReportScreenState extends State<ReportScreen> {
           child: _photo != null
               ? Image.memory(_photo!, fit: BoxFit.cover, width: double.infinity)
               : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.photo_camera_outlined, size: 44, color: Palette.brick),
+                  const Icon(Icons.photo_camera_outlined, size: 44, color: Palette.accent),
                   const SizedBox(height: 8),
                   Text('Tap to open the camera', style: text.titleMedium),
                 ]),
@@ -337,7 +343,7 @@ class _ReportScreenState extends State<ReportScreen> {
       const SizedBox(height: 16),
       Card(
         child: ListTile(
-          leading: Icon(categoryIcon(_category), color: Palette.brick),
+          leading: Icon(categoryIcon(_category), color: Palette.accent),
           title: Text(_title.text.trim()),
           subtitle: Text(_item.text.trim()),
         ),
@@ -364,10 +370,10 @@ class _Steps extends StatelessWidget {
             AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               height: 5,
-              decoration: BoxDecoration(color: i <= current ? Palette.brick : Palette.line, borderRadius: BorderRadius.circular(9)),
+              decoration: BoxDecoration(color: i <= current ? Palette.accent : Palette.line, borderRadius: BorderRadius.circular(9)),
             ),
             const SizedBox(height: 6),
-            Text('${i + 1}. ${labels[i]}', style: TextStyle(fontSize: 13, fontWeight: i == current ? FontWeight.w700 : FontWeight.w500, color: i <= current ? Palette.brick : Palette.muted)),
+            Text('${i + 1}. ${labels[i]}', style: TextStyle(fontSize: 13, fontWeight: i == current ? FontWeight.w700 : FontWeight.w500, color: i <= current ? Palette.accent : Palette.muted)),
           ]),
         ),
         if (i < 2) const SizedBox(width: 8),

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
 /// The CampusCare portal. It forwards to the backend that also serves the website.
@@ -54,12 +55,13 @@ List<Json> list(Json? m, String k) =>
 class Api {
   Api._(this._dio, this._jar);
   final Dio _dio;
-  final PersistCookieJar _jar;
+  final CookieJar _jar;
   void Function(ApiException)? onAccessLost;
 
   static Future<Api> open() async {
-    final dir = await getApplicationSupportDirectory();
-    final jar = PersistCookieJar(storage: FileStorage('${dir.path}/cookies'));
+    // On a phone the session cookie is saved in app storage. In a browser (used for previews)
+    // the browser keeps cookies itself, so an in-memory jar is enough.
+    final CookieJar jar = kIsWeb ? CookieJar() : PersistCookieJar(storage: FileStorage('${(await getApplicationSupportDirectory()).path}/cookies'));
     final dio = Dio(BaseOptions(
       baseUrl: defaultServer,
       connectTimeout: const Duration(seconds: 20),
@@ -68,7 +70,7 @@ class Api {
       validateStatus: (_) => true,
       headers: {'Accept': 'application/json, image/jpeg', 'Cache-Control': 'no-cache'},
     ));
-    dio.interceptors.add(CookieManager(jar));
+    if (!kIsWeb) dio.interceptors.add(CookieManager(jar));
     return Api._(dio, jar);
   }
 

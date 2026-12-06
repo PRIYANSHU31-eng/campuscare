@@ -41,6 +41,6 @@ class _Splash extends StatelessWidget {
   const _Splash();
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [BrandMark(size: 72), SizedBox(height: 20), CircularProgressIndicator(color: Palette.brick)])),
+        body: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [BrandMark(size: 72), SizedBox(height: 20), CircularProgressIndicator(color: Palette.accent)])),
       );
 }

@@ -2,37 +2,40 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
-/// The same warm "campus notebook" palette as the website.
+/// BMSIT colours: the college's blue for wayfinding and its red for the one action that matters.
 class Palette {
-  static const paper = Color(0xFFFAF6EF);
-  static const card = Color(0xFFFFFDF9);
-  static const sunk = Color(0xFFF2EBE0);
-  static const ink = Color(0xFF2E241E);
-  static const ink2 = Color(0xFF4F433B);
-  static const muted = Color(0xFF6E6259);
-  static const line = Color(0xFFEADFD0);
-  static const brick = Color(0xFFB0432F);
-  static const brickSoft = Color(0xFFF8E4DC);
-  static const sun = Color(0xFFE9B949);
-  static const blue = Color(0xFF2F5C8F);
-  static const blueSoft = Color(0xFFE6EEF7);
-  static const green = Color(0xFF2F7A4F);
-  static const greenSoft = Color(0xFFE3F2E8);
-  static const red = Color(0xFFB3261E);
-  static const redSoft = Color(0xFFFBE7E5);
-  static const amber = Color(0xFF8A5A00);
-  static const amberSoft = Color(0xFFFBF0D6);
+  static const paper = Color(0xFFF4F7FB);
+  static const card = Color(0xFFFFFFFF);
+  static const sunk = Color(0xFFEDF1F7);
+  static const ink = Color(0xFF231F20);
+  static const ink2 = Color(0xFF3D4350);
+  static const muted = Color(0xFF5D6574);
+  static const line = Color(0xFFE2E8F0);
+  static const accent = Color(0xFF2F67A8);
+  static const accentSoft = Color(0xFFE8F0FA);
+  static const bmsBlue = Color(0xFF3A74B8);
+  static const bmsBlueDeep = Color(0xFF1F4F8C);
+  static const cta = Color(0xFFD12F2F);
+  static const ctaSoft = Color(0xFFFDECEC);
+  static const blue = Color(0xFF2F67A8);
+  static const blueSoft = Color(0xFFE8F0FA);
+  static const green = Color(0xFF1E7A4C);
+  static const greenSoft = Color(0xFFE4F4EA);
+  static const red = Color(0xFFC62828);
+  static const redSoft = Color(0xFFFDEAEA);
+  static const amber = Color(0xFF7A4F06);
+  static const amberSoft = Color(0xFFFDF5E2);
 }
 
 ThemeData campusTheme() {
   final body = GoogleFonts.publicSansTextTheme();
-  TextStyle serif(double size, [FontWeight w = FontWeight.w600]) =>
-      GoogleFonts.fraunces(fontSize: size, fontWeight: w, color: Palette.ink, height: 1.15);
+  TextStyle display(double size, [FontWeight w = FontWeight.w600]) =>
+      GoogleFonts.montserrat(fontSize: size, fontWeight: w, color: Palette.ink, height: 1.15, letterSpacing: -0.2);
   final text = body.copyWith(
-    headlineLarge: serif(32),
-    headlineMedium: serif(26),
-    headlineSmall: serif(22),
-    titleLarge: serif(20),
+    headlineLarge: display(31, FontWeight.w500),
+    headlineMedium: display(25, FontWeight.w500),
+    headlineSmall: display(22),
+    titleLarge: display(20),
     titleMedium: body.titleMedium?.copyWith(fontWeight: FontWeight.w600, color: Palette.ink),
     bodyLarge: body.bodyLarge?.copyWith(color: Palette.ink, height: 1.45),
     bodyMedium: body.bodyMedium?.copyWith(color: Palette.ink2, height: 1.45),
@@ -43,11 +46,11 @@ ThemeData campusTheme() {
     useMaterial3: true,
     scaffoldBackgroundColor: Palette.paper,
     colorScheme: ColorScheme.fromSeed(
-      seedColor: Palette.brick,
-      primary: Palette.brick,
+      seedColor: Palette.accent,
+      primary: Palette.accent,
       onPrimary: Colors.white,
-      primaryContainer: Palette.brickSoft,
-      secondary: Palette.sun,
+      primaryContainer: Palette.accentSoft,
+      secondary: Palette.cta,
       surface: Palette.card,
       onSurface: Palette.ink,
       outline: Palette.line,
@@ -59,7 +62,7 @@ ThemeData campusTheme() {
       foregroundColor: Palette.ink,
       elevation: 0,
       scrolledUnderElevation: 0.5,
-      titleTextStyle: serif(20),
+      titleTextStyle: display(20),
     ),
     cardTheme: CardThemeData(
       color: Palette.card,
@@ -72,34 +75,36 @@ ThemeData campusTheme() {
       fillColor: Palette.card,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: Palette.line)),
-      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: Color(0xFFD9CBB8))),
+      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
       focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: const BorderSide(color: Palette.blue, width: 2)),
       labelStyle: const TextStyle(color: Palette.muted),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: Palette.brick,
+        backgroundColor: Palette.cta,
+        disabledBackgroundColor: const Color(0xFFF0B8B8),
+        disabledForegroundColor: Colors.white,
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: GoogleFonts.publicSans(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: GoogleFonts.montserrat(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: Palette.ink,
         minimumSize: const Size.fromHeight(48),
-        side: const BorderSide(color: Color(0xFFD9CBB8)),
+        side: const BorderSide(color: Color(0xFFCBD5E1)),
         shape: RoundedRectangleBorder(borderRadius: radius),
       ),
     ),
-    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Palette.brick)),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Palette.brick, foregroundColor: Colors.white),
+    textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: Palette.accent)),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Palette.cta, foregroundColor: Colors.white),
     dividerTheme: const DividerThemeData(color: Palette.line, space: 1),
   );
 }
 
-/// The CampusCare mark: a campus building under a roof, with a small yellow tick for a fixed issue.
+/// The CampusCare mark: a campus building in BMS blue, with a red tick for a fixed issue.
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 44});
   final double size;
@@ -116,9 +121,13 @@ class _MarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width / 40;
     canvas.scale(s);
-    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 40, 40), const Radius.circular(11)), Paint()..color = Palette.brick);
+    const tile = Rect.fromLTWH(0, 0, 40, 40);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(tile, const Radius.circular(11)),
+      Paint()..shader = const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Palette.bmsBlue, Palette.bmsBlueDeep]).createShader(tile),
+    );
     final stroke = Paint()
-      ..color = Palette.card
+      ..color = Colors.white
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.4
       ..strokeCap = StrokeCap.round
@@ -128,12 +137,12 @@ class _MarkPainter extends CustomPainter {
       canvas.drawLine(Offset(x, 18), Offset(x, 29), stroke);
     }
     canvas.drawLine(const Offset(10, 30), const Offset(30, 30), stroke);
-    canvas.drawCircle(const Offset(31, 30), 6.5, Paint()..color = Palette.sun);
-    canvas.drawCircle(const Offset(31, 30), 6.5, Paint()..color = Palette.brick..style = PaintingStyle.stroke..strokeWidth = 2);
+    canvas.drawCircle(const Offset(31, 30), 6.5, Paint()..color = const Color(0xFFE03A3A));
+    canvas.drawCircle(const Offset(31, 30), 6.5, Paint()..color = Palette.bmsBlueDeep..style = PaintingStyle.stroke..strokeWidth = 2);
     canvas.drawPath(
       Path()..moveTo(28.3, 30.1)..lineTo(30.2, 32)..lineTo(33.7, 28.4),
       Paint()
-        ..color = Palette.ink
+        ..color = Colors.white
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.8
         ..strokeCap = StrokeCap.round
@@ -158,7 +167,7 @@ class Note extends StatelessWidget {
         decoration: BoxDecoration(
           color: error ? Palette.redSoft : Palette.sunk,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: error ? const Color(0xFFE8B4AE) : Palette.line),
+          border: Border.all(color: error ? const Color(0xFFF2B8B5) : Palette.line),
         ),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Icon(icon ?? (error ? Icons.error_outline : Icons.info_outline), size: 20, color: error ? Palette.red : Palette.muted),
@@ -197,8 +206,8 @@ class EmptyView extends StatelessWidget {
         child: Column(children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(color: Palette.brickSoft, shape: BoxShape.circle),
-            child: Icon(icon, color: Palette.brick, size: 30),
+            decoration: const BoxDecoration(color: Palette.accentSoft, shape: BoxShape.circle),
+            child: Icon(icon, color: Palette.accent, size: 30),
           ),
           const SizedBox(height: 14),
           Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
@@ -230,3 +239,34 @@ IconData categoryIcon(String name) => switch (name) {
       'Gym equipment' => Icons.fitness_center_outlined,
       _ => Icons.build_outlined,
     };
+
+/// The college site's section label: a short blue rule over small spaced capitals.
+class Eyebrow extends StatelessWidget {
+  const Eyebrow(this.text, {super.key, this.rule = true});
+  final String text;
+  final bool rule;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (rule) Container(width: 30, height: 3, margin: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(color: Palette.bmsBlue, borderRadius: BorderRadius.circular(2))),
+        Text(text.toUpperCase(), style: GoogleFonts.montserrat(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.4, color: Palette.ink2)),
+      ]);
+}
+
+/// Logo with the college name beside it, split by a thin red rule.
+class CollegeHeader extends StatelessWidget {
+  const CollegeHeader({super.key, this.size = 44});
+  final double size;
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        BrandMark(size: size),
+        const SizedBox(width: 12),
+        Container(
+          padding: const EdgeInsets.only(left: 12),
+          decoration: const BoxDecoration(border: Border(left: BorderSide(color: Palette.cta, width: 2))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('BMSIT', style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: Palette.bmsBlueDeep, height: 1.1)),
+            const Text('Campus facility help desk', style: TextStyle(fontSize: 12, color: Palette.muted)),
+          ]),
+        ),
+      ]);
+}

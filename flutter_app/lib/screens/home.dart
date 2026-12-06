@@ -104,16 +104,16 @@ class _HomeScreenState extends State<HomeScreen> {
           floatingActionButton: FloatingActionButton.extended(onPressed: _report, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Report a problem')),
           body: SafeArea(
             child: RefreshIndicator(
-              color: Palette.brick,
+              color: Palette.accent,
               onRefresh: _refresh,
               child: CustomScrollView(slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
                   sliver: SliverToBoxAdapter(
                     child: Row(children: [
-                      const BrandMark(size: 40),
+                      const CollegeHeader(size: 38),
                       const Spacer(),
-                      IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.brickSoft, child: Text(_initials(), style: const TextStyle(color: Palette.brick, fontWeight: FontWeight.w700)))),
+                      IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
                     ]),
                   ),
                 ),
@@ -121,6 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
                   sliver: SliverToBoxAdapter(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Eyebrow('Your campus complaints'),
+                      const SizedBox(height: 12),
                       Text(firstName.isEmpty ? 'Hello' : 'Hi $firstName', style: text.headlineMedium),
                       const SizedBox(height: 4),
                       Text(openCount == 0 ? 'Nothing waiting right now. Nice.' : '$openCount ${openCount == 1 ? 'problem is' : 'problems are'} still being worked on.', style: text.bodyMedium),
@@ -206,7 +208,7 @@ class _TicketCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: Palette.sunk, borderRadius: BorderRadius.circular(12)),
-              child: Icon(categoryIcon(str(t, 'category')), color: Palette.brick),
+              child: Icon(categoryIcon(str(t, 'category')), color: Palette.accent),
             ),
             const SizedBox(width: 14),
             Expanded(

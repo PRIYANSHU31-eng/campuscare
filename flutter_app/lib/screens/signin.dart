@@ -92,8 +92,12 @@ class _SignInScreenState extends State<SignInScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
           children: [
-            const Align(alignment: Alignment.centerLeft, child: BrandMark(size: 52)),
-            const SizedBox(height: 36),
+            const Align(alignment: Alignment.centerLeft, child: CollegeHeader()),
+            const SizedBox(height: 14),
+            const Divider(),
+            const SizedBox(height: 28),
+            const Eyebrow('For BMSIT students & staff'),
+            const SizedBox(height: 14),
             Text(sent ? 'We sent you\na code' : 'Spotted something\nbroken on campus?', style: text.headlineLarge),
             const SizedBox(height: 12),
             Text(
@@ -152,6 +156,7 @@ class _SignInScreenState extends State<SignInScreen> {
               ),
             ],
             const SizedBox(height: 28),
+            if (!sent) ...[const _ReportKinds(), const SizedBox(height: 24), const _CampusCard(), const SizedBox(height: 24)],
             Text('No password needed. We only ask for your location when you report a new problem.', style: text.bodySmall),
             const SizedBox(height: 6),
             Text('Made for BMSIT students and staff · campus pilot', style: text.bodySmall),
@@ -166,4 +171,79 @@ class _Spinner extends StatelessWidget {
   const _Spinner();
   @override
   Widget build(BuildContext context) => const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white));
+}
+
+class _ReportKinds extends StatelessWidget {
+  const _ReportKinds();
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Divider(),
+        const SizedBox(height: 20),
+        const Eyebrow('What you can report', rule: false),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final c in categories)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(color: Palette.paper, borderRadius: BorderRadius.circular(99), border: Border.all(color: Palette.line)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(categoryIcon(c), size: 15, color: Palette.bmsBlue),
+                const SizedBox(width: 6),
+                Text(c == 'Other' ? 'Anything else' : c, style: const TextStyle(fontSize: 12.5, color: Palette.ink2)),
+              ]),
+            ),
+        ]),
+      ]);
+}
+
+/// The college's own card: BMS blue with its red and blue glow, and the published campus contacts.
+class _CampusCard extends StatelessWidget {
+  const _CampusCard();
+  @override
+  Widget build(BuildContext context) {
+    const white70 = TextStyle(color: Color(0xD9FFFFFF), fontSize: 13.5);
+    Widget row(String label, String value) => Container(
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x33FFFFFF)))),
+          child: Row(children: [
+            Expanded(child: Text(label, style: white70)),
+            Text(value, style: const TextStyle(color: Colors.white, fontFamily: 'monospace', fontSize: 13.5)),
+          ]),
+        );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Palette.bmsBlue, Palette.bmsBlueDeep])),
+        child: Stack(children: [
+          Positioned(
+            right: -70,
+            bottom: -90,
+            child: Container(
+              width: 240,
+              height: 240,
+              decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RadialGradient(colors: [Color(0x88FF3B3B), Color(0x00FF3B3B)])),
+            ),
+          ),
+          Positioned(
+            right: -50,
+            top: -60,
+            child: Container(width: 180, height: 180, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x29FFFFFF)))),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('BMS Institute of Technology & Management', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontSize: 21)),
+              const SizedBox(height: 6),
+              const Text('Doddaballapur Main Road, Avalahalli, Yelahanka, Bengaluru 560119.', style: white70),
+              const SizedBox(height: 16),
+              row('College office', '080-26146829'),
+              row('Hostel enquiries', '9741590336'),
+              row('IT services', 'itcell@bmsit.in'),
+              row('Women helpline, 24 h', '080-26146852'),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
 }

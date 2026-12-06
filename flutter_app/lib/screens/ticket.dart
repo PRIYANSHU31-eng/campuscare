@@ -73,9 +73,9 @@ class _TicketScreenState extends State<TicketScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(str(t, 'ticket_no', 'Complaint')), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'Refresh')]),
       body: _data == null
-          ? Center(child: _loading ? const CircularProgressIndicator(color: Palette.brick) : Padding(padding: const EdgeInsets.all(24), child: Note(_error, error: true)))
+          ? Center(child: _loading ? const CircularProgressIndicator(color: Palette.accent) : Padding(padding: const EdgeInsets.all(24), child: Note(_error, error: true)))
           : RefreshIndicator(
-              color: Palette.brick,
+              color: Palette.accent,
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 40), children: [
                 Align(alignment: Alignment.centerLeft, child: StatusChip(statusOf(t))),
@@ -92,7 +92,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 if (_photo != null)
                   ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(_photo!, height: 230, width: double.infinity, fit: BoxFit.cover))
                 else if (flag(ev, 'available'))
-                  Container(height: 120, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.sunk, borderRadius: BorderRadius.circular(16)), child: const CircularProgressIndicator(color: Palette.brick)),
+                  Container(height: 120, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.sunk, borderRadius: BorderRadius.circular(16)), child: const CircularProgressIndicator(color: Palette.accent)),
                 const SizedBox(height: 16),
                 _Section(title: 'What happened', children: [
                   Text(str(t, 'description'), style: text.bodyLarge),
@@ -106,7 +106,7 @@ class _TicketScreenState extends State<TicketScreen> {
                   Text('Reported ${shortDate(num_(t, 'created_at'))}${str(t, 'reporter_name').isNotEmpty ? ' by ${str(t, 'reporter_name')}' : ''}', style: text.bodySmall),
                   if (str(t, 'assignee_name').isNotEmpty) ...[
                     const SizedBox(height: 4),
-                    Text('Being handled by ${str(t, 'assignee_name')}', style: text.bodyMedium?.copyWith(color: Palette.brick, fontWeight: FontWeight.w600)),
+                    Text('Being handled by ${str(t, 'assignee_name')}', style: text.bodyMedium?.copyWith(color: Palette.accent, fontWeight: FontWeight.w600)),
                   ],
                 ]),
                 if (flag(ev, 'available')) ...[
@@ -176,7 +176,7 @@ class _EventRow extends StatelessWidget {
     return IntrinsicHeight(
       child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Column(children: [
-          Container(width: 12, height: 12, margin: const EdgeInsets.only(top: 4), decoration: BoxDecoration(color: Palette.brick, shape: BoxShape.circle, border: Border.all(color: Palette.brickSoft, width: 3))),
+          Container(width: 12, height: 12, margin: const EdgeInsets.only(top: 4), decoration: BoxDecoration(color: Palette.accent, shape: BoxShape.circle, border: Border.all(color: Palette.accentSoft, width: 3))),
           if (!last) Expanded(child: Container(width: 2, color: Palette.line)),
         ]),
         const SizedBox(width: 12),
