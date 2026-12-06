@@ -76,7 +76,7 @@ class Api {
 
   Map<String, String> get _postHeaders => {'X-Campuscare-Request': '1', 'Origin': defaultServer};
 
-  // ---- Sign-in with a BMSIT email code ----
+  // ---- Sign-in with an email code ----
   Future<Json> accessStatus() => _json(() => _dio.get('/api/access', queryParameters: {'op': 'status'}), access: true);
   Future<Json> sendCode(String email) => _access('send_code', {'email': email});
   Future<Json> verifyCode(String email, String challengeId, String code) =>
@@ -161,7 +161,7 @@ class Api {
   void _check(int status, Json? body, {required bool isHtml}) {
     final message = str(body, 'error');
     if (status == 401 || status == 428 || isHtml || str(body, 'code') == 'ACCESS_DENIED') {
-      throw _lost(ApiException(status, message.isNotEmpty ? message : 'Please sign in with your BMSIT email again.', signInRequired: true));
+      throw _lost(ApiException(status, message.isNotEmpty ? message : 'Please sign in again.', signInRequired: true));
     }
     if (status >= 200 && status < 300) return;
     throw ApiException(

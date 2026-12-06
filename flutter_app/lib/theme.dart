@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
-/// BMSIT colours: the college's blue for wayfinding and its red for the one action that matters.
+/// CampusCare colours: blue for wayfinding and red for the one action that matters.
 class Palette {
   static const paper = Color(0xFFF4F7FB);
   static const card = Color(0xFFFFFFFF);
@@ -28,9 +28,10 @@ class Palette {
 }
 
 ThemeData campusTheme() {
-  final body = GoogleFonts.publicSansTextTheme();
+  // Rohit's faces, the same as the website: Host Grotesk to read, Atkinson Hyperlegible Mono for ids and times.
+  final body = GoogleFonts.hostGroteskTextTheme();
   TextStyle display(double size, [FontWeight w = FontWeight.w600]) =>
-      GoogleFonts.montserrat(fontSize: size, fontWeight: w, color: Palette.ink, height: 1.15, letterSpacing: -0.2);
+      GoogleFonts.hostGrotesk(fontSize: size, fontWeight: w, color: Palette.ink, height: 1.12, letterSpacing: size * -0.03);
   final text = body.copyWith(
     headlineLarge: display(31, FontWeight.w500),
     headlineMedium: display(25, FontWeight.w500),
@@ -87,7 +88,7 @@ ThemeData campusTheme() {
         foregroundColor: Colors.white,
         minimumSize: const Size.fromHeight(52),
         shape: RoundedRectangleBorder(borderRadius: radius),
-        textStyle: GoogleFonts.montserrat(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
+        textStyle: GoogleFonts.hostGrotesk(fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: 0.2),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -248,13 +249,13 @@ class Eyebrow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (rule) Container(width: 30, height: 3, margin: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(color: Palette.bmsBlue, borderRadius: BorderRadius.circular(2))),
-        Text(text.toUpperCase(), style: GoogleFonts.montserrat(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.4, color: Palette.ink2)),
+        Text(text.toUpperCase(), style: GoogleFonts.hostGrotesk(fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.4, color: Palette.ink2)),
       ]);
 }
 
-/// Logo with the college name beside it, split by a thin red rule.
-class CollegeHeader extends StatelessWidget {
-  const CollegeHeader({super.key, this.size = 44});
+/// Logo with the CampusCare name beside it, split by a thin red rule.
+class BrandHeader extends StatelessWidget {
+  const BrandHeader({super.key, this.size = 44});
   final double size;
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -264,9 +265,12 @@ class CollegeHeader extends StatelessWidget {
           padding: const EdgeInsets.only(left: 12),
           decoration: const BoxDecoration(border: Border(left: BorderSide(color: Palette.cta, width: 2))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('BMSIT', style: GoogleFonts.montserrat(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: Palette.bmsBlueDeep, height: 1.1)),
-            const Text('Campus facility help desk', style: TextStyle(fontSize: 12, color: Palette.muted)),
+            Text('CampusCare', style: GoogleFonts.hostGrotesk(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: 0.3, color: Palette.bmsBlueDeep, height: 1.1)),
+            const Text('Facility help desk', style: TextStyle(fontSize: 12, color: Palette.muted)),
           ]),
         ),
       ]);
 }
+
+/// Ids, times and phone numbers, as on the website.
+TextStyle measured({double size = 13.5, Color color = Palette.ink}) => GoogleFonts.atkinsonHyperlegibleMono(fontSize: size, color: color);

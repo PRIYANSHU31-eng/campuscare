@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../state.dart';
@@ -71,7 +71,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 4),
             Text(str(s.user, 'email'), style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 4),
-            Text('${_roleName(s.role)} · ${str(s.organisation, 'name', 'BMSIT')}', style: Theme.of(context).textTheme.bodySmall),
+            Text('${_roleName(s.role)} · ${str(s.organisation, 'name', 'your organisation')}', style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 20),
             if (str(s.organisation, 'emergency_contact').isNotEmpty) ...[
               Note('Urgent? ${str(s.organisation, 'emergency_contact')}', icon: Icons.call_outlined),
@@ -111,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
                   sliver: SliverToBoxAdapter(
                     child: Row(children: [
-                      const CollegeHeader(size: 38),
+                      const BrandHeader(size: 38),
                       const Spacer(),
                       IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
                     ]),

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../state.dart';
@@ -112,7 +112,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 if (flag(ev, 'available')) ...[
                   const SizedBox(height: 12),
                   _Section(title: 'Where it was taken', children: [
-                    Text('${dbl(ev, 'latitude').toStringAsFixed(5)}, ${dbl(ev, 'longitude').toStringAsFixed(5)}  ·  ±${dbl(ev, 'accuracy').round()} m', style: const TextStyle(fontFamily: 'monospace', color: Palette.blue)),
+                    Text('${dbl(ev, 'latitude').toStringAsFixed(5)}, ${dbl(ev, 'longitude').toStringAsFixed(5)}  ·  ±${dbl(ev, 'accuracy').round()} m', style: measured(color: Palette.blue)),
                     const SizedBox(height: 4),
                     Text('Photo received ${shortDate(num_(ev, 'received_at'))}. The floor and room were picked by the person reporting.', style: text.bodySmall),
                   ]),

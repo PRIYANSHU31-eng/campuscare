@@ -58,7 +58,7 @@ class AppState extends ChangeNotifier {
     await api.action('initialise', {'demo': false});
     final boot = await api.bootstrap();
     final orgs = list(boot, 'organisations');
-    if (orgs.isEmpty) throw ApiException(403, 'Your BMSIT workspace is not available yet. Ask the admin to add you.');
+    if (orgs.isEmpty) throw ApiException(403, 'Your workspace is not available yet. Ask your admin to add you.');
     final id = orgs.firstWhere((o) => str(o, 'id') == orgId, orElse: () => orgs.first);
     final ws = await api.workspace(str(id, 'id'));
     final bound = obj(ws, 'accessIdentity');

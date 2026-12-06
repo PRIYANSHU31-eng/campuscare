@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
 
-/// Sign in with a BMSIT email and the 6-digit code it receives. No password.
+/// Sign in with a college or work email and the 6-digit code it receives. No password.
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, required this.state});
   final AppState state;
@@ -41,7 +41,7 @@ class _SignInScreenState extends State<SignInScreen> {
     super.dispose();
   }
 
-  bool get _validEmail => RegExp(r'^[^@\s]+@bmsit\.(in|ac\.in)$', caseSensitive: false).hasMatch(_email.text.trim());
+  bool get _validEmail => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim());
   int get _wait => ((num_(_challenge, 'resendAt') - _now) / 1000).ceil().clamp(0, 999);
   bool get _expired => _challenge != null && num_(_challenge, 'expiresAt') > 0 && _now > num_(_challenge, 'expiresAt');
 
@@ -92,18 +92,18 @@ class _SignInScreenState extends State<SignInScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
           children: [
-            const Align(alignment: Alignment.centerLeft, child: CollegeHeader()),
+            const Align(alignment: Alignment.centerLeft, child: BrandHeader()),
             const SizedBox(height: 14),
             const Divider(),
             const SizedBox(height: 28),
-            const Eyebrow('For BMSIT students & staff'),
+            const Eyebrow('For campuses & workplaces'),
             const SizedBox(height: 14),
             Text(sent ? 'We sent you\na code' : 'Spotted something\nbroken on campus?', style: text.headlineLarge),
             const SizedBox(height: 12),
             Text(
               sent
                   ? 'Type the 6-digit code we emailed to ${str(_challenge, 'email')}. It works for 5 minutes.'
-                  : 'Sign in with your BMSIT email, report it in a minute, and see when it gets fixed.',
+                  : 'Sign in with your college or work email, report it in a minute, and see when it gets fixed.',
               style: text.bodyLarge?.copyWith(color: Palette.ink2),
             ),
             const SizedBox(height: 28),
@@ -116,10 +116,10 @@ class _SignInScreenState extends State<SignInScreen> {
                 textInputAction: TextInputAction.send,
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _validEmail && !_busy ? _send() : null,
-                decoration: const InputDecoration(labelText: 'BMSIT email', hintText: 'yourname@bmsit.in', prefixIcon: Icon(Icons.mail_outline)),
+                decoration: const InputDecoration(labelText: 'College or work email', hintText: 'you@organisation.com', prefixIcon: Icon(Icons.mail_outline)),
               ),
               const SizedBox(height: 12),
-              const Note('Use your @bmsit.in or @bmsit.ac.in address. Students can sign in once their batch has been added by the admin.'),
+              const Note('Now piloting at BMSIT: use your @bmsit.in or @bmsit.ac.in address. Students can sign in once their batch has been added by the admin.'),
               const SizedBox(height: 20),
               FilledButton(onPressed: _busy || !_validEmail ? null : _send, child: _busy ? const _Spinner() : const Text('Send me a code')),
             ] else ...[
@@ -159,7 +159,7 @@ class _SignInScreenState extends State<SignInScreen> {
             if (!sent) ...[const _ReportKinds(), const SizedBox(height: 24), const _CampusCard(), const SizedBox(height: 24)],
             Text('No password needed. We only ask for your location when you report a new problem.', style: text.bodySmall),
             const SizedBox(height: 6),
-            Text('Made for BMSIT students and staff · campus pilot', style: text.bodySmall),
+            Text('CampusCare · the facility help desk for colleges and workplaces. Pilot campus: BMSIT, Bengaluru.', style: text.bodySmall),
           ],
         ),
       ),
@@ -207,7 +207,7 @@ class _CampusCard extends StatelessWidget {
           decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0x33FFFFFF)))),
           child: Row(children: [
             Expanded(child: Text(label, style: white70)),
-            Text(value, style: const TextStyle(color: Colors.white, fontFamily: 'monospace', fontSize: 13.5)),
+            Text(value, style: measured(color: Colors.white)),
           ]),
         );
     return ClipRRect(
@@ -232,6 +232,8 @@ class _CampusCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('PILOT CAMPUS', style: TextStyle(color: Color(0xD9FFFFFF), fontSize: 11.5, fontWeight: FontWeight.w600, letterSpacing: 2.4)),
+              const SizedBox(height: 8),
               Text('BMS Institute of Technology & Management', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white, fontSize: 21)),
               const SizedBox(height: 6),
               const Text('Doddaballapur Main Road, Avalahalli, Yelahanka, Bengaluru 560119.', style: white70),
