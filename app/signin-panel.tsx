@@ -4,7 +4,7 @@ import {useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 import {Zap, Droplets, Armchair, Projector, GlassWater, Refrigerator, ArrowUpDown, Dumbbell, Wrench} from 'lucide-react';
 import {InputOTP, InputOTPGroup, InputOTPSlot} from '@/components/ui/input-otp';
-import {Field, Busy, BrandMark} from './ui';
+import {Field, Busy, BrandMark, ThemeToggle} from './ui';
 import {accessAction, type AccessStatus} from './access-client';
 import BmsitInformation from './bmsit-information';
 
@@ -21,8 +21,9 @@ const reportKinds = [
  ['Drinking water', GlassWater], ['Appliances', Refrigerator], ['Lifts', ArrowUpDown], ['Gym equipment', Dumbbell], ['Anything else', Wrench],
 ] as const;
 const tickerLines = [
- 'Fan not working in your classroom?', 'Tap leaking in the hostel?', 'Projector dead in the Labs Block?',
- 'Water cooler empty near the library?', 'Report it here in a minute', 'Follow the repair until it is fixed',
+ 'Fan not working in your classroom?', 'AC too cold in the meeting room?', 'Tap leaking in the hostel?',
+ 'Projector dead in the conference room?', 'Lift stuck again?', 'Water cooler empty near the library?',
+ 'Report it in a minute', 'Follow the repair until it is fixed',
 ];
 
 export default function VerificationPanel({status = {}, onVerified = () => {}, onCodeSent, initialError = ''}: VerificationPanelProps) {
@@ -86,16 +87,16 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
  return <main className="signin-page">
  <div className="campus-ticker" aria-hidden="true"><div>{[0, 1].map(copy => <span key={copy}>{tickerLines.map(line => <span key={line}>{line}</span>)}</span>)}</div></div>
  <div className="signin-shell">
-  <header className="signin-top"><BrandMark size={44}/><div className="signin-top-text"><strong>BMSIT</strong><span>Campus facility help desk</span></div></header>
+  <header className="signin-top"><BrandMark size={44}/><div className="signin-top-text"><strong>CampusCare</strong><span>Facility help desk</span></div><ThemeToggle label/></header>
   <section className="signin-main">
-   <p className="eyebrow">For BMSIT students &amp; staff</p>
+   <p className="eyebrow">For campuses &amp; workplaces</p>
    <h1>{challenge ? <>We sent you<br/>a code</> : <>Spotted something<br/>broken on campus?</>}</h1>
-   <p className="lead">{challenge ? <>Enter the six-digit code sent to <strong>{challenge.email}</strong>. It works for 5 minutes.</> : <>Sign in with your BMSIT email, report it in a minute, and see when it gets fixed.</>}</p>
+   <p className="lead">{challenge ? <>Enter the six-digit code sent to <strong>{challenge.email}</strong>. It works for 5 minutes.</> : <>Sign in with your college or work email, report it in a minute, and see when it gets fixed.</>}</p>
    {status.configured === false && <div role="alert" className="error-box">Sign-in emails are not set up yet, so nobody can log in right now. Please check with the CampusCare admin.</div>}
    {(error || (!hideInitialError && initialError)) && <div role="alert" className="error-box">{error || initialError}</div>}
    {!challenge && <form onSubmit={send}>
-    <Field label="BMSIT email address" type="email" value={email} onChange={setEmail} required maxLength={200} autoComplete="email" placeholder="yourname@bmsit.in" disabled={busy}/>
-    <div className="notice">Use your <strong>@bmsit.in</strong> or <strong>@bmsit.ac.in</strong> address. Students can sign in once their batch has been added by the admin.</div>
+    <Field label="College or work email" type="email" value={email} onChange={setEmail} required maxLength={200} autoComplete="email" placeholder="you@organisation.com" disabled={busy}/>
+    <div className="notice">Now piloting at BMSIT: use your <strong>@bmsit.in</strong> or <strong>@bmsit.ac.in</strong> address. Students can sign in once their batch has been added by the admin.</div>
     <Button type="submit" disabled={busy || status.configured === false || !email.trim()}>{busy && <Busy/>}Send sign-in code</Button>
    </form>}
    {challenge && <form onSubmit={verify}>
@@ -112,6 +113,6 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
    </div>}
   </section>
   <BmsitInformation/>
-  <footer className="signin-foot"><span>Made for BMSIT students and staff · campus pilot</span><span>Yelahanka, Bengaluru</span></footer>
+  <footer className="signin-foot"><span>CampusCare · the facility help desk for colleges and workplaces</span><span>Pilot campus: BMSIT, Bengaluru</span></footer>
  </div></main>;
 }

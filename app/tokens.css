@@ -69,21 +69,26 @@
   --color-chart-grid: #e8edf3;
   --color-chart-axis: #c3ccd8;
   --color-on-fill: #ffffff;
-  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Public Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: "IBM Plex Mono", ui-monospace, monospace;
+  /* Rohit's faces in both themes, so switching light and dark never changes the size of the text. */
+  --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --radius-card: 16px;
   --radius-control: 10px;
   --radius-chip: 999px;
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px rgb(31 79 140 / 0.06), 0 12px 32px -16px rgb(31 79 140 / 0.22);
-  --tracking-display: -0.015em;
-  --tracking-title: -0.005em;
+  --tracking-display: -0.03em;
+  --tracking-title: -0.015em;
 }
 /* Console (Hallmark) for CampusCare. shadcn already owns --accent (a hover surface) and --muted
    (a quiet background), so the theme's amber is --color-signal and its muted grey --color-ink-3. */
 :root {
   color-scheme: light;
+  /* Highlights for people and the current menu item: BMS blue here, amber in the dark theme. */
+  --color-person: var(--color-cool);
+  --color-person-soft: var(--color-cool-soft);
+  --color-nav-mark: var(--color-bms-blue);
   /* The organisation's saved colour (Settings, Accent colour) is written here at runtime
      (app/campuscare.tsx). It marks the organisation's name; amber keeps the actions. */
   --color-org: #3a74b8;
@@ -184,3 +189,73 @@
 }
 @media (max-width: 60rem) { :root { --gutter: 24px; --section-gap-s: 80px; --section-gap: 96px; --section-gap-l: 120px; } }
 @media (max-width: 40rem) { :root { --gutter: 16px; --section-gap-s: 56px; --section-gap: 72px; --section-gap-l: 96px; --gap-columns: 16px; } }
+
+/* Console, graphite: Rohit's original dark theme, restored exactly. The switch in the header
+   sets <html data-theme="dark">; these values then replace the light ones above. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(17% 0.008 250);
+  --color-paper-2: oklch(21% 0.009 250);
+  --color-paper-3: oklch(13.5% 0.007 250);
+  --color-hover: oklch(25% 0.01 250);
+  --color-ink: oklch(95% 0.005 250);
+  --color-ink-2: oklch(83% 0.008 250);
+  --color-ink-3: oklch(71% 0.01 250);
+  --color-rule: oklch(31% 0.01 250);
+  --color-rule-2: oklch(42% 0.012 250);
+  /* A field edge clears 3:1 against every ground step. */
+  --color-edge: oklch(57% 0.012 250);
+  /* Two meanings. Amber is a person: an operator, the current step, the one primary control.
+     Cool is an instrument: a reading, a time, an id, a score the system computed. */
+  --color-signal: oklch(82% 0.15 80);
+  --color-signal-ink: oklch(18% 0.04 75);
+  --color-signal-soft: oklch(29% 0.05 80);
+  --color-cool: oklch(77% 0.12 245);
+  --color-cool-soft: oklch(29% 0.05 245);
+  /* Ok and bad exist for status and diffs only. */
+  --color-ok: oklch(76% 0.15 150);
+  --color-ok-soft: oklch(24.5% 0.03 150);
+  --color-bad: oklch(70% 0.17 25);
+  --color-bad-soft: oklch(24.5% 0.035 25);
+  --color-error: oklch(72% 0.15 27);
+  --color-success: oklch(76% 0.13 150);
+  --color-focus: oklch(82% 0.15 80);
+  --color-scrim: oklch(10% 0.006 250 / 0.72);
+  /* Data colours: the dataviz reference palette's dark steps, in fixed order. Slot 0 is "Other". */
+  --color-category-0: oklch(62% 0.006 90);
+  --color-category-1: oklch(63% 0.16 254);
+  --color-category-2: oklch(63% 0.17 42);
+  --color-category-3: oklch(62% 0.12 163);
+  --color-category-4: oklch(66% 0.14 75);
+  --color-category-5: oklch(62% 0.17 358);
+  --color-category-6: oklch(55% 0.18 142);
+  --color-category-7: oklch(67% 0.13 283);
+  --color-category-8: oklch(65% 0.17 23);
+  /* Status, by Console's meanings: waiting on a person is amber, a repair under way is the instrument blue. */
+  --color-status-good: var(--color-ok);
+  --color-status-warning: var(--color-signal);
+  --color-status-serious: oklch(74% 0.14 50);
+  --color-status-critical: var(--color-bad);
+  --color-status-active: var(--color-cool);
+  --color-status-idle: var(--color-ink-3);
+  --color-status-void: oklch(52% 0.01 250);
+  --color-chart-grid: oklch(26% 0.008 250);
+  --color-chart-axis: oklch(36% 0.01 250);
+  --color-on-fill: oklch(15% 0.01 250);
+  --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-display);
+  --font-outlier: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+  --radius-pill: 6px;
+  --shadow-card: none;
+  --tracking-display: -0.03em;
+  --tracking-title: -0.015em;
+  --color-org: oklch(63% 0.16 254);
+  --color-person: var(--color-signal);
+  --color-person-soft: var(--color-signal-soft);
+  --color-nav-mark: var(--color-signal);
+  --display-weight: 500;
+  --radius: 10px;
+}

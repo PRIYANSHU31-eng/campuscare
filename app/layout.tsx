@@ -3,8 +3,8 @@ import "./globals.css";
 import "./product.css";
 
 export const metadata: Metadata = {
-  title: "CampusCare, BMSIT",
-  description: "The BMSIT campus pilot for reporting, verifying and resolving facility issues.",
+  title: "CampusCare",
+  description: "Report facility problems on campus or at work, and follow the repair until it is fixed. Now piloting at BMSIT.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",
@@ -17,13 +17,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    // The theme attribute is set by the script below before React loads, so the server markup cannot match it.
+    <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* The root layout wraps every screen, so the faces load once for all of them: Montserrat for headings, as on the college site, Public Sans to read, IBM Plex Mono for ids and times. */}
+        {/* The root layout wraps every screen, so the faces load once for all of them: Host Grotesk to read, Atkinson Hyperlegible Mono for ids and times. Both themes use them, so switching never resizes the text. */}
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500;600;700&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet" />
+        {/* Apply the saved light or dark choice before the first paint, so the page never flashes the wrong theme. */}
+        <script dangerouslySetInnerHTML={{__html: "try{if(localStorage.getItem('campuscare-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}"}} />
       </head>
       <body className="antialiased">{children}</body>
     </html>
