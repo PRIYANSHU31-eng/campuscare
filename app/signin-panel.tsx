@@ -2,6 +2,7 @@
 
 import {useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
+import {Zap, Droplets, Armchair, Projector, GlassWater, Refrigerator, ArrowUpDown, Dumbbell, Wrench} from 'lucide-react';
 import {InputOTP, InputOTPGroup, InputOTPSlot} from '@/components/ui/input-otp';
 import {Field, Busy, BrandMark} from './ui';
 import {accessAction, type AccessStatus} from './access-client';
@@ -14,6 +15,15 @@ type VerificationPanelProps = {
  onCodeSent?: () => void;
  initialError?: string;
 };
+
+const reportKinds = [
+ ['Electrical', Zap], ['Plumbing', Droplets], ['Furniture', Armchair], ['Projectors & smart boards', Projector],
+ ['Drinking water', GlassWater], ['Appliances', Refrigerator], ['Lifts', ArrowUpDown], ['Gym equipment', Dumbbell], ['Anything else', Wrench],
+] as const;
+const tickerLines = [
+ 'Fan not working in your classroom?', 'Tap leaking in the hostel?', 'Projector dead in the Labs Block?',
+ 'Water cooler empty near the library?', 'Report it here in a minute', 'Follow the repair until it is fixed',
+];
 
 export default function VerificationPanel({status = {}, onVerified = () => {}, onCodeSent, initialError = ''}: VerificationPanelProps) {
  const [email, setEmail] = useState('');
@@ -73,9 +83,12 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
   setError('');
  }
 
- return <main className="signin-page"><div className="signin-shell">
-  <header className="signin-top"><BrandMark/></header>
+ return <main className="signin-page">
+ <div className="campus-ticker" aria-hidden="true"><div>{[0, 1].map(copy => <span key={copy}>{tickerLines.map(line => <span key={line}>{line}</span>)}</span>)}</div></div>
+ <div className="signin-shell">
+  <header className="signin-top"><BrandMark size={44}/><div className="signin-top-text"><strong>BMSIT</strong><span>Campus facility help desk</span></div></header>
   <section className="signin-main">
+   <p className="eyebrow">For BMSIT students &amp; staff</p>
    <h1>{challenge ? <>We sent you<br/>a code</> : <>Spotted something<br/>broken on campus?</>}</h1>
    <p className="lead">{challenge ? <>Enter the six-digit code sent to <strong>{challenge.email}</strong>. It works for 5 minutes.</> : <>Sign in with your BMSIT email, report it in a minute, and see when it gets fixed.</>}</p>
    {status.configured === false && <div role="alert" className="error-box">Sign-in emails are not set up yet, so nobody can log in right now. Please check with the CampusCare admin.</div>}
@@ -93,8 +106,12 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
    </form>}
    {challenge && <><Button type="button" variant="outline" onClick={() => void send()} disabled={busy || status.configured === false || wait > 0}>{wait > 0 ? `Request another code in ${wait}s` : 'Send a new code'}</Button><button type="button" disabled={busy} className="button-link" onClick={anotherEmail}>Use another email</button></>}
    <p className="signin-note">No password needed. We only ask for your location when you report a new problem.</p>
+   {!challenge && <div className="report-kinds">
+    <p className="eyebrow">What you can report</p>
+    <ul>{reportKinds.map(([label, Icon]) => <li key={label}><Icon size={16} aria-hidden="true"/>{label}</li>)}</ul>
+   </div>}
   </section>
   <BmsitInformation/>
-  <footer className="signin-foot">Made for BMSIT students and staff · campus pilot</footer>
+  <footer className="signin-foot"><span>Made for BMSIT students and staff · campus pilot</span><span>Yelahanka, Bengaluru</span></footer>
  </div></main>;
 }
