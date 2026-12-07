@@ -427,7 +427,7 @@ class _People extends StatelessWidget {
                           : Text(_initials(str(m, 'name')), style: TextStyle(color: flag(m, 'active') ? Palette.accent : Palette.muted, fontWeight: FontWeight.w700)),
                     ),
                     title: Text((str(m, 'name').contains('@') ? 'No name yet' : str(m, 'name', 'No name yet')) + (str(m, 'id') == me ? ' (you)' : '')),
-                    subtitle: Text('${roleNames[str(m, 'role')] ?? str(m, 'role')} · ${str(m, 'email')}${flag(m, 'active') ? '' : ' · no access'}', maxLines: 2),
+                    subtitle: Text('${flag(m, 'active') ? '' : 'No access · '}${roleNames[str(m, 'role')] ?? str(m, 'role')} · ${str(m, 'email')}', maxLines: 3),
                     onTap: str(m, 'id') == me ? null : () => _change(context, m),
                     trailing: str(m, 'id') == me
                         ? null
