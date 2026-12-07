@@ -113,6 +113,15 @@ export async function POST(request:Request){try{
  if(action==='deactivate_member'){
   admin(member);const memberId=parse(id,data.memberId),m=await one<Member>('SELECT * FROM members WHERE org_id=? AND id=?',orgId,memberId);if(!m||m.id===member.id)throw new HttpError(400,'You cannot deactivate your own membership.');await stmt('UPDATE members SET active=0 WHERE id=? AND org_id=?',m.id,orgId).run();return json({ok:true});
  }
+ if(action==='update_member'){
+  // Administrators can change another member's role and site access, or switch a deactivated member back on.
+  // Your own membership is excluded so an administrator can never lock themselves out.
+  admin(member);const d=parse(z.object({memberId:id,role:z.enum(['admin','verifier','technician','reporter']),site_scope:text,active:z.boolean()}),data);
+  const m=await one<Member>('SELECT * FROM members WHERE org_id=? AND id=?',orgId,d.memberId);if(!m)throw new HttpError(404,'Member not found.');
+  if(m.id===member.id)throw new HttpError(400,'You cannot change your own role or access. Ask another administrator.');
+  if(d.site_scope!=='*')for(const siteId of d.site_scope.split(','))await siteFor(orgId,siteId,member);
+  await stmt('UPDATE members SET role=?,site_scope=?,active=? WHERE id=? AND org_id=?',d.role,d.site_scope,d.active?1:0,m.id,orgId).run();return json({ok:true});
+ }
  if(action==='start_report'){
   const d=parse(z.object({siteId:id,position}),data);const candidates=await check(orgId,member,d.siteId,d.position);if(!candidates.length)throw new HttpError(422,'No mapped building or zone matches this reading. Ask your administrator to check the site map.');const now=Date.now();const recent=await one<{n:number}>('SELECT COUNT(*) n FROM report_sessions WHERE user_id=? AND org_id=? AND created_at>?',user.userId,orgId,now-3600000);if((recent?.n??0)>=30)throw new HttpError(429,'Too many reporting attempts. Please try again later.');const sessionId=uid();await insert('report_sessions',{id:sessionId,org_id:orgId,user_id:user.userId,site_id:d.siteId,created_at:now,expires_at:now+15*60000}).run();return json({sessionId,candidates,accuracy:d.position.accuracy});
  }
