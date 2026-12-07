@@ -41,10 +41,10 @@ class _ReportScreenState extends State<ReportScreen> {
 
   AppState get s => widget.state;
 
-  // Naive Bayes trained on the seed examples plus the complaints this person can see,
-  // the same model the website's report form uses. Built once, when the form opens.
+  // The same Naive Bayes model as the website's report form: the seed and campus-style examples plus this
+  // campus's verified complaints. Built once, when the form opens.
   late final NaiveBayes _model = campusModel(s.tickets
-      .where((t) => !['duplicate', 'not_confirmed'].contains(str(t, 'verification')))
+      .where((t) => str(t, 'verification') == 'verified')
       .map((t) => ('${str(t, 'title')} ${str(t, 'item')}', str(t, 'category'))));
   ClassifierResult? _guess;
 

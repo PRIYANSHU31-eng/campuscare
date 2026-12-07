@@ -1,26 +1,44 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:campuscare/algorithms.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Expected values come from the server's lib/algorithms.ts, so the app's suggestion matches the website's.
+// test/fixtures/classifier_expected.json holds the server's own answers (lib/algorithms.ts, trained like the
+// website with no campus history yet) for every hand-written hard case, a third of the unseen-wording test set
+// and some tricky inputs. The app must give the same category, probabilities and deciding words.
 void main() {
   final model = campusModel(const []);
-  const cases = [
-    ('Water leaking from the tap in the washroom', 'Plumbing', 0.8309899586, ['washroom', 'tap', 'leaking'], ['water', 'leak', 'tap', 'washroom']),
-    ('Projector not showing anything, HDMI broken', 'Classroom technology', 0.8003077446, ['projector', 'hdmi', 'showing'], ['projector', 'show', 'anyth', 'hdmi', 'broken']),
-    ('Fan making noise and sparking near the switch', 'Electrical', 0.6040300006, ['fan', 'sparking', 'switch'], ['fan', 'mak', 'noise', 'spark', 'switch']),
-    ('Lift stuck on second floor with people inside', 'Lifts', 0.9285949756, ['lift', 'stuck', 'people', 'inside'], ['lift', 'stuck', 'people', 'inside']),
-    ('The chairs are broken', 'Furniture', 0.6914703919, ['chairs', 'broken'], ['chair', 'broken']),
-    ('cooler water is dirty', 'Drinking water', 0.950956457, ['cooler', 'water', 'dirty'], ['cooler', 'water', 'dirty']),
-  ];
-  for (final (text, label, probability, evidence, tokens) in cases) {
-    test('classifies "$text" like the server', () {
-      expect(tokenize(text), tokens);
+  final cases = (jsonDecode(File('test/fixtures/classifier_expected.json').readAsStringSync()) as List).cast<Map<String, dynamic>>();
+
+  test('the fixture covers the server test sets', () => expect(cases.length, greaterThan(300)));
+
+  test('tokens, categories, probabilities and evidence match the server', () {
+    var checked = 0;
+    for (final c in cases) {
+      final text = c['text'] as String;
+      expect(tokenize(text), (c['tokens'] as List).cast<String>(), reason: text);
       final r = model.predict(text);
-      expect(r.top!.label, label);
-      expect(r.top!.probability, closeTo(probability, 1e-9));
-      expect(r.evidence.map((e) => e.word).toList(), evidence);
-    });
-  }
+      final top = (c['top'] as List).cast<List>();
+      for (var i = 0; i < top.length; i++) {
+        expect(r.predictions[i].label, top[i][0], reason: '$text (rank ${i + 1})');
+        expect(r.predictions[i].probability, closeTo((top[i][1] as num).toDouble(), 1e-9), reason: text);
+      }
+      final evidence = (c['evidence'] as List).cast<List>();
+      expect(r.evidence.map((e) => e.word).toList(), evidence.map((e) => e[0]).toList(), reason: text);
+      for (var i = 0; i < evidence.length; i++) {
+        expect(r.evidence[i].weight, closeTo((evidence[i][1] as num).toDouble(), 1e-9), reason: text);
+      }
+      checked++;
+    }
+    expect(checked, cases.length);
+  });
+
+  test('typos and short forms land in the right category', () {
+    expect(model.predict('projecter not wrking').top!.label, 'Classroom technology');
+    expect(model.predict('a/c not cooling').top!.label, 'Appliances');
+  });
+
   test('stemming joins word forms', () {
     expect(['leaking', 'leaked', 'leaks', 'batteries'].map(stem).toList(), ['leak', 'leak', 'leak', 'battery']);
   });

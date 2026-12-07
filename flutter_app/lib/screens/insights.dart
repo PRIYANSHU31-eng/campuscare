@@ -55,10 +55,11 @@ const howItWorks = <String, (String, String)>{
   ),
   'classifier': (
     'Naive Bayes category classifier',
-    'A multinomial Naive Bayes model with Laplace smoothing, trained on 90 example complaints, a word list for each '
-        'category and every complaint already on CampusCare. It works out P(category | words) for each category and '
-        'shows the words that decided it. The report form uses it to suggest the category as you type, on the phone, '
-        'with no internet needed.'
+    'A multinomial Naive Bayes model with Laplace smoothing. It reads each word and also its 3- and 4-letter chunks, '
+        'so typos like "projecter" still match "projector". It is trained on about 1,400 campus-style complaints '
+        '(including Hindi, Kannada and Telugu words typed in English letters), a word list for each category and '
+        'every complaint staff have verified. It works out P(category | words) and shows the words that decided it. '
+        'The report form uses it to suggest the category as you type, on the phone, with no internet needed.'
   ),
 };
 
@@ -535,7 +536,7 @@ class _Classifier extends StatefulWidget {
 
 class _ClassifierState extends State<_Classifier> {
   late final NaiveBayes _model = campusModel(widget.state.tickets
-      .where((t) => !['duplicate', 'not_confirmed'].contains(str(t, 'verification')))
+      .where((t) => str(t, 'verification') == 'verified')
       .map((t) => ('${str(t, 'title')} ${str(t, 'item')}', str(t, 'category'))));
   final _text = TextEditingController(text: 'Water leaking from the tap in the 2nd floor washroom');
 
