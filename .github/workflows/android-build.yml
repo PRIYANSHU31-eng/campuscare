@@ -2,7 +2,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, "android-*"]
     paths:
       - "android/app/**"
       - "android/build.gradle.kts"
@@ -48,3 +48,7 @@ jobs:
           path: CampusCare-Android-BMSIT.apk
           if-no-files-found: error
           retention-days: 90
+
+      - name: Run the unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest

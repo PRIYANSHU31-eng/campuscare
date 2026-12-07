@@ -6,7 +6,7 @@ All algorithms live in one dependency-free file, [`lib/algorithms.ts`](../lib/al
 
 | # | Problem | Algorithm | Runs in | Cost |
 |---|---|---|---|---|
-| 1 | Which category is this report? | Lexicon-augmented multinomial Naive Bayes | Browser, while typing | O(tokens · classes) per report |
+| 1 | Which category is this report? | Multinomial Naive Bayes over words and character n-grams, with a multilingual word list | Browser, while typing | O(features · classes) per report |
 | 2 | Has this already been reported? | Place × time gated duplicate score with wording and photo | Browser (new report), Worker (review) | O(n · terms) per report, O(n²) for all pairs |
 | 3 | Is this photo recycled? | 64-bit dHash and Hamming distance | Browser (capture and review), Worker (pairs) | O(1) per hash, O(n²) for all pairs |
 | 4 | How far can a reporter be trusted? | Beta reputation with a 95% interval | Worker | O(1) per reporter |
@@ -37,30 +37,43 @@ Used by the classifier and the duplicate score.
 - **Light stemming:** strip *-ing* (words over 5 letters), *-ies* → *-y*, *-ed*, and a plural *-s*. This joins *leak, leaks, leaked, leaking* without the over-stemming of a full Porter stemmer.
 - **Smoothed IDF:** idf(t) = ln((N + 1) / (df(t) + 1)) + 1, computed over the pool being compared. Terms not in the pool take the largest idf.
 - **TF-IDF vector:** w(t, d) = tf(t, d) · idf(t), L2-normalised, so cosine similarity is a dot product in [0, 1].
+- **Joined abbreviations:** *a/c*, *a.c* → *ac*; *w.c* → *wc*; *r.o* → *ro*; *wi-fi*, *wi fi* → *wifi*, which punctuation would otherwise split into single letters and drop.
+- **Hindi, Kannada and Telugu function words** typed in Latin script (*hai*, *nahi*, *alli*, *illa*, *lo*, *ledu*) are stop words too. Content words such as *pankha*, *neeru* and *kursi* are kept.
+- **For the classifier only:** greetings, requests, durations and floor numbers (*sir*, *pls*, *kindly*, *fix*, *days*, *2nd*) are dropped as well, since they say nothing about the category. The duplicate score keeps them, as it was tuned and evaluated with the shorter list.
 
-## 3. Category suggestion: lexicon-augmented Naive Bayes
+## 3. Category suggestion: Naive Bayes over words and character n-grams
 
-While a reporter types, CampusCare suggests a category and shows the words that decided it.
+While a reporter types, CampusCare suggests a category and shows the words that decided it. Students do not type the way the original 90 seed reports were written: they write *fan nt wrking in 302 pls*, *pankha nahi chal raha*, *neeru barthilla*, or two words. The classifier is therefore trained and measured on a campus-style dataset (below and [data/complaints/README.md](../data/complaints/README.md)).
 
-**Model.** Multinomial Naive Bayes with Laplace smoothing (McCallum and Nigam, 1998):
+**Model.** Multinomial Naive Bayes (McCallum and Nigam, 1998) over two views of the same text: the word stems, and the character 3- and 4-grams of each word with boundary marks (*fan* → ‹fa, fan, an›, ‹fan, fan›; Cavnar and Trenkle, 1994; Bojanowski et al., 2017). As words, *projecter* and *projector* share nothing; as n-grams they share 11 of 17, so a misspelling still points to the right category.
 
-P(c | d) ∝ P(c) · Π_w P(w | c)^n(w, d), with P(w | c) = (n(w, c) + α) / (n(c) + α · |V|), α = 1.
+P(c | d) ∝ P(c) · Π_w P(w | c)^n(w, d) · Π_g P(g | c)^(λ · n(g, d)), with P(t | c) = (n(t, c) + α) / (n(c) + α · |V|) in each view,
 
-Computed in log space and normalised with log-sum-exp.
+α = 1 in both views and λ = 0.1. The n-gram view is down-weighted because a word's n-grams depend strongly on each other and on the word, and Naive Bayes would otherwise count the same evidence many times. Computed in log space and normalised with log-sum-exp.
 
-**Lexicon prior.** A campus starts with no history, and the 90-report seed corpus (10 per category, `SEED_CORPUS`) is too small for word counts alone. Each category has a short hand-written lexicon (`CATEGORY_LEXICON`, for example *Lifts: lift elevator floor button door stuck jerk*). Every lexicon word adds 2 pseudo-occurrences to its category before training. This is a Bayesian prior over P(w | c): it dominates when data is scarce and fades as the campus's own complaints are added (the browser trains on the seed corpus plus every complaint the member can see that was not rejected or merged).
+**Word list.** Each category has a short hand-written list (`CATEGORY_LEXICON`), which now includes the Hindi, Kannada and Telugu words students type for the same things (*pankha*, *bijli*, *nal*, *kursi*, *kurchi*, *almari*, *kudiyo*, *peene*, *kachra*, *kasa*, *khidki*). Each word adds 8 pseudo-occurrences to its category in both views. This is a Bayesian prior over P(w | c): it carries a new campus and fades as the campus's own complaints are added.
 
-**Evidence.** The words shown to the user are those that most favour the winner c₁ over the runner-up c₂: weight(w) = log P(w | c₁) − log P(w | c₂), the top five with positive weight, shown as typed, not stemmed.
+**Training data.** The report form and Insights share the same training rules. Both use the 90 seed reports, 1,320 synthetic campus-style complaints (`lib/complaint-corpus.ts`, generated from `data/complaints/train.csv`) and the titles and item names of verified complaints visible to the member. Insights uses those same verified complaints in its campus leave-one-out evaluation. Training is one counting pass, about 40 ms for the shipped 1,410 complaints; prediction is O(features · classes).
 
-**Result** (leave-one-out on the seed corpus, 9 classes, chance 11.1%):
+**Evidence.** The words shown are those that most favour the winner c₁ over the runner-up c₂, each word counted with its own n-grams: weight(word) = [log P(w | c₁) − log P(w | c₂)] + λ · Σ_g [log P(g | c₁) − log P(g | c₂)]. The top five with positive weight are shown as typed, so a misspelling appears as the student wrote it.
 
-| Model | Accuracy | Macro F1 |
-|---|---|---|
-| Multinomial Naive Bayes, α = 1 | 34.4% | 0.32 |
-| Lexicon-augmented Naive Bayes, α = 1 (CampusCare) | 78.9% | 0.79 |
-| Lexicon-augmented Naive Bayes, α = 0.5 | 82.2% | 0.82 |
+**Settings.** α, the word-list weight, λ, the n-gram smoothing and the n-gram sizes were chosen by grouped 5-fold cross-validation on the training split only: folds are cut by base complaint, so no complaint's variants sit on both sides. Among settings within one standard error of the best, the lighter word list was kept, so that a campus's own vocabulary takes over sooner.
 
-The weakest class is Appliances (F1 0.56), which shares words with Electrical (*fan*, *switch*) and Drinking water (*cooler*). Training is one counting pass, O(total tokens); prediction is O(tokens · classes).
+**Result** ([ALGORITHMS-EVALUATION.md](ALGORITHMS-EVALUATION.md) § 1; 9 classes):
+
+| Model | Unseen wording: accuracy | Top 2 | Hard set: accuracy | Top 2 |
+|---|---|---|---|---|
+| Starter: seed reports, English word list, words only | 70.2% | 80.6% | 78.9% | 89.4% |
+| CampusCare | 85.5% | 96.0% | 88.9% | 96.7% |
+| Reference: logistic regression on TF-IDF of the same features | 87.4% | 95.2% | 89.4% | 96.1% |
+
+*Unseen wording* is 372 generated complaints from 124 base complaints that were never trained on, with new phrasing around them as well; the *hard set* is 180 complaints written by hand, 20 per category, around traps such as a fan in the gym or an AC leaking water. *Top 2* means the right category was the first or second suggestion.
+
+- **Where the gain comes from.** The n-grams matter most on short complaints (54.5% → 93.9%) and typos: with a slip in 30% of words, the starter falls to 61.0% and CampusCare to 79.3%. The training rows add 4.8 points under cross-validation and 5.0 on the hard set; on unseen wording the word list and n-grams already cover the objects, and the full data is within a standard error of the seed reports alone.
+- **Why not logistic regression.** It scored about two points higher on unseen wording, within the 3.2-point standard error of 124 independent complaints. Naive Bayes learns from each confirmed complaint by adding counts, in milliseconds in the browser, and its evidence words are read from those counts; logistic regression needs dozens of passes of iterative training.
+- **Weakest class.** Furniture (recall 0.57 on unseen wording): doors, drawers and benches share words with Lifts (*door won't close*, *stuck*) and Gym equipment (*bench*).
+
+**Evaluating in the app.** *Evaluate on held-out complaints* in the Classifier lab scores both test sets in the browser (they are a separate file, fetched only then) and the campus's own complaints by exact leave-one-out. Because the model is a table of counts, leaving a complaint out subtracts its counts, so n complaints are scored in O(total features + n · features · classes) with no retraining; `tests/algorithms.test.mjs` checks this equals retraining. Leave-one-out over the synthetic training rows is not shown: each base complaint has near-copies among its variants, which would report about 99%.
 
 ## 4. Duplicate detection
 
@@ -231,7 +244,7 @@ Reports created and resolved per week over the last eight weeks, plotted as grou
 
 ## 11. Evaluation method
 
-**Why simulation.** The pilot has too few real complaints to label, so every experiment uses a seeded simulator. The rates below are assumptions, chosen before the comparisons were run and stated so others can change them. Results describe the algorithms' behaviour under these assumptions, not field performance.
+**Why simulation.** The pilot has too few real complaints to label. The classifier is therefore measured on a synthetic complaint dataset (§ 3 and [data/complaints/README.md](../data/complaints/README.md)) and every other algorithm on a seeded simulator. The rates below are assumptions, chosen before the comparisons were run and stated so others can change them. Results describe the algorithms' behaviour under these assumptions, not field performance.
 
 **Campus.** 3 buildings 150 m apart, each with 24 rooms on a 6 × 4 grid at 15 m spacing. Capture points are the room position plus Gaussian GPS error, σ = 8 m.
 
@@ -254,16 +267,17 @@ Reports created and resolved per week over the last eight weeks, plotted as grou
 
 - Precision, recall and F1 on the positive class.
 - Average precision, the area under the precision-recall curve.
-- For the classifier: leave-one-out accuracy, macro F1 and the confusion matrix.
+- For the classifier: accuracy, top-2 accuracy, macro F1 and the confusion matrix on the two held-out sets; grouped cross-validation on the training split to choose settings; exact leave-one-out for the seed reports and for a campus's own complaints.
 
 **Reproduce:**
 
 ```
+node scripts/build-complaint-dataset.mjs
 node scripts/evaluate-algorithms.mjs
 node --test tests/algorithms.test.mjs
 ```
 
-The first writes `docs/ALGORITHMS-EVALUATION.md`. The second runs 15 unit tests, including the conjunctive behaviour of the duplicate score, the scan's handling of a busy room, and the seeded p-values.
+The first regenerates the complaint dataset (seeded, so the files do not change unless the script does). The second writes `docs/ALGORITHMS-EVALUATION.md`. The third runs 22 unit tests, including the conjunctive behaviour of the duplicate score, the scan's handling of a busy room, the seeded p-values, exact leave-one-out against retraining, and the classifier's accuracy floor on the held-out sets. `node scripts/evaluate-classifier-csv.mjs responses.csv` scores the classifier on real complaints from a CSV file, such as a survey export.
 
 **Threats to validity:**
 
@@ -271,7 +285,7 @@ The first writes `docs/ALGORITHMS-EVALUATION.md`. The second runs 15 unit tests,
 - Real wording is more varied than 11 fault templates.
 - Real indoor GPS error is often larger than 8 m.
 - Rooms on different floors share coordinates, and nothing here models floors.
-- The classifier's evaluation corpus is hand-written.
+- The classifier's data is synthetic: one author wrote the base complaints, the generator, the hard set and the word list's Hindi, Kannada and Telugu additions. Real students use words and spellings none of them contain.
 
 A field evaluation on labelled campus history (duplicates staff actually linked, reports they rejected) is the next step and would replace these numbers.
 
@@ -312,13 +326,16 @@ Staff who run CampusCare day to day do not need the formulas. The Insights page 
 - **Learned duplicate weights.** Treat duplicate detection as record linkage (Fellegi and Sunter, 1969). Estimate the match and non-match likelihoods of each signal from staff decisions: links made as duplicates, and pairs reviewed and kept apart.
 - **Prospective scanning.** Use only windows that end today, as surveillance systems do. This reduces the number of candidates and so raises the scan's power for current outbreaks.
 - **Floors and indoor position.** Use the selected floor and room as coordinates in place of GPS where the campus has a floor plan.
-- **Language.** Students write in English mixed with Kannada and Hindi. The tokeniser and lexicon are English-only.
+- **Language.** Hindi, Kannada and Telugu typed in Latin script are handled through the stop words, the word list and the n-grams, and measured on synthetic text. Text in Devanagari or Kannada script is dropped by the tokeniser, which keeps only Latin letters and digits.
+- **Real complaints.** The classifier's accuracy on real student text is unknown until labelled complaints exist. The Classifier lab measures it on a campus's confirmed complaints, and `scripts/evaluate-classifier-csv.mjs` on survey answers ([data/complaints/README.md](../data/complaints/README.md)).
 - **Scale.** All-pairs duplicate scoring and the scan are quadratic. A spatial grid index would make both near-linear in n for large campuses.
 
 ## References
 
 - Atluri, G., Karpatne, A., and Kumar, V. (2018). Spatio-temporal data mining: a survey of problems and methods. *ACM Computing Surveys* 51(4). [arXiv:1711.04710](https://arxiv.org/pdf/1711.04710)
 - Birant, D., and Kut, A. (2007). ST-DBSCAN: an algorithm for clustering spatial–temporal data. *Data & Knowledge Engineering* 60(1), 208–221.
+- Bojanowski, P., Grave, E., Joulin, A., and Mikolov, T. (2017). Enriching word vectors with subword information. *Transactions of the Association for Computational Linguistics* 5, 135–146.
+- Cavnar, W. B., and Trenkle, J. M. (1994). N-gram-based text categorization. *Proceedings of SDAIR-94*, 161–175.
 - Ester, M., Kriegel, H.-P., Sander, J., and Xu, X. (1996). A density-based algorithm for discovering clusters in large spatial databases with noise. *Proceedings of KDD-96*, 226–231.
 - Fellegi, I. P., and Sunter, A. B. (1969). A theory for record linkage. *Journal of the American Statistical Association* 64(328), 1183–1210.
 - Jøsang, A., and Ismail, R. (2002). The Beta reputation system. *15th Bled Electronic Commerce Conference*. [PDF](https://mn.uio.no/ifi/english/people/aca/josang/publications/ji2002-bled.pdf)
