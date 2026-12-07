@@ -2,7 +2,8 @@
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
 import {Input} from '@/components/ui/input';
 import {Textarea} from '@/components/ui/textarea';
-import {LoaderCircle} from 'lucide-react';
+import {useSyncExternalStore} from 'react';
+import {LoaderCircle,Moon,Sun} from 'lucide-react';
 import {categories} from '@/lib/domain';
 type ApiError = Error & {status:number};
 type SelectOption = string | {value:string;label:string};
@@ -27,3 +28,14 @@ export type Position = {latitude:number;longitude:number;accuracy:number;timesta
 export function getPosition():Promise<Position>{return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Location access is not supported by this browser.'));navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,timestamp:p.timestamp}),e=>reject(new Error(e.code===1?'Location permission was denied. Enable it in your browser’s site settings and retry.':e.code===3?'Location check timed out. Move to a clearer area and retry.':'Your location is unavailable. Check your device location settings and retry.')),{enableHighAccuracy:true,maximumAge:0,timeout:18000});});}
 export function ago(n:number){const h=Math.max(0,Math.floor((Date.now()-n)/3600000));return h<1?'Just now':h<24?`${h}h ago`:`${Math.floor(h/24)}d ago`;}
 export function initials(n:string){return (n||'U').split(/[ @.]/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
+/* The CampusCare mark: a campus building in BMS blue, with a red tick for a fixed issue. Screen readers hear the name. */
+export function BrandMark({size=36}:{size?:number}){return <span className="brand" role="img" aria-label="CampusCare" title="CampusCare"><svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="cc-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3A74B8"/><stop offset="1" stopColor="#1F4F8C"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="url(#cc-tile)"/><path d="M9 17 20 10l11 7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/><path d="M12 18v11M17 18v11M23 18v11M28 18v11M10 30h20" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"/><circle cx="31" cy="30" r="6.5" fill="#E03A3A" stroke="#1F4F8C" strokeWidth="2"/><path d="m28.3 30.1 1.9 1.9 3.5-3.6" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span>;}
+
+function watchTheme(onChange:()=>void){const watcher=new MutationObserver(onChange);watcher.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});return()=>watcher.disconnect();}
+/* Switches between the light CampusCare theme and Rohit's original dark Console theme, and remembers the choice on this device. */
+export function ThemeToggle({label=false}:{label?:boolean}){
+ const dark=useSyncExternalStore(watchTheme,()=>document.documentElement.dataset.theme==='dark',()=>false);
+ function flip(){const next=!dark;if(next)document.documentElement.dataset.theme='dark';else delete document.documentElement.dataset.theme;try{localStorage.setItem('campuscare-theme',next?'dark':'light');}catch{}}
+ const text=dark?'Light theme':'Dark theme';
+ return <button type="button" className={'icon-button theme-toggle'+(label?' with-label':'')} onClick={flip} aria-label={'Switch to '+text.toLowerCase()} title={'Switch to '+text.toLowerCase()} aria-pressed={dark}>{dark?<Sun size={16}/>:<Moon size={16}/>}{label&&<span>{text}</span>}</button>;
+}

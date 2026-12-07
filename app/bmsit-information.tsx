@@ -1,6 +1,7 @@
 /** Public institution information, checked against BMSIT's published pages on 5 October 2026. */
 export default function BmsitInformation(){
  return <aside className="bmsit-information" aria-label="BMSIT campus information and contacts">
+  <p className="eyebrow">Pilot campus</p>
   <h2>BMS Institute of Technology &amp; Management</h2>
   <p>Doddaballapur Main Road, Avalahalli, Yelahanka, Bengaluru 560119.</p>
   <dl className="bmsit-contacts">
