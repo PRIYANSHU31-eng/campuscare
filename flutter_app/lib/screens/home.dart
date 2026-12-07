@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
+import 'admin.dart';
 import 'report.dart';
 import 'ticket.dart';
 
@@ -58,6 +59,13 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  bool get _canManage => s.role == 'admin' || s.role == 'verifier';
+
+  void _admin() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => AdminScreen(state: s)));
+    _refresh();
+  }
+
   void _profile() {
     showModalBottomSheet(
       context: context,
@@ -67,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(str(s.member, 'name', str(s.user, 'name', 'You')), style: Theme.of(context).textTheme.titleLarge),
+            Text(_displayName.isEmpty ? 'Your account' : _displayName, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(str(s.user, 'email'), style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 4),
@@ -76,6 +84,17 @@ class _HomeScreenState extends State<HomeScreen> {
             if (str(s.organisation, 'emergency_contact').isNotEmpty) ...[
               Note('Urgent? ${str(s.organisation, 'emergency_contact')}', icon: Icons.call_outlined),
               const SizedBox(height: 16),
+            ],
+            if (_canManage) ...[
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _admin();
+                },
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                label: Text(s.role == 'admin' ? 'Open admin tools' : 'Open verifier tools'),
+              ),
+              const SizedBox(height: 10),
             ],
             OutlinedButton.icon(
               onPressed: () {
@@ -99,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         final items = _visible;
         final openCount = s.tickets.where((t) => !isDone(t)).length;
-        final firstName = str(s.member, 'name', str(s.user, 'name')).split(' ').first;
+        final firstName = _displayName.split(' ').first;
         return Scaffold(
           floatingActionButton: FloatingActionButton.extended(onPressed: _report, icon: const Icon(Icons.add_a_photo_outlined), label: const Text('Report a problem')),
           body: SafeArea(
@@ -113,6 +132,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(children: [
                       const BrandHeader(size: 38),
                       const Spacer(),
+                      if (_canManage)
+                        TextButton.icon(
+                          onPressed: _admin,
+                          icon: const Icon(Icons.admin_panel_settings_outlined, size: 20),
+                          label: Text(s.role == 'admin' ? 'Admin' : 'Verify'),
+                        ),
                       IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
                     ]),
                   ),
@@ -178,6 +203,12 @@ class _HomeScreenState extends State<HomeScreen> {
         );
       },
     );
+  }
+
+  /// The person's name, or nothing when only their email is known.
+  String get _displayName {
+    final name = str(s.member, 'name', str(s.user, 'name')).trim();
+    return name.contains('@') ? '' : name;
   }
 
   String _initials() {

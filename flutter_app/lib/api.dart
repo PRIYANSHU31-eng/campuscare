@@ -93,6 +93,11 @@ class Api {
       () => _dio.post('/api/access', data: jsonEncode({'action': action, ...data}), options: Options(headers: _postHeaders, contentType: 'application/json')),
       access: true);
 
+  // ---- Student batches and records (admins only) ----
+  Future<Json> students({int page = 1, String search = ''}) =>
+      _json(() => _dio.get('/api/access', queryParameters: {'op': 'students', 'page': '$page', 'search': search}));
+  Future<Json> rosterAction(String action, Json data) => _access(action, data);
+
   // ---- Workspace ----
   Future<Json> bootstrap() => _get({'op': 'bootstrap'});
   Future<Json> workspace(String org) => _get({'op': 'workspace', 'org': org});
