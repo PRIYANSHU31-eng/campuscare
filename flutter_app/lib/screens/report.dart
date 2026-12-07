@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../algorithms.dart';
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -40,9 +41,25 @@ class _ReportScreenState extends State<ReportScreen> {
 
   AppState get s => widget.state;
 
+  // Naive Bayes trained on the seed examples plus the complaints this person can see,
+  // the same model the website's report form uses. Built once, when the form opens.
+  late final NaiveBayes _model = campusModel(s.tickets
+      .where((t) => !['duplicate', 'not_confirmed'].contains(str(t, 'verification')))
+      .map((t) => ('${str(t, 'title')} ${str(t, 'item')}', str(t, 'category'))));
+  ClassifierResult? _guess;
+
+  void _suggest() {
+    final draft = '${_title.text} ${_item.text} ${_details.text}';
+    final next = tokenize(draft).length >= 2 ? _model.predict(draft) : null;
+    if (next?.top?.label != _guess?.top?.label || (next?.top?.probability ?? 0) != (_guess?.top?.probability ?? 0)) setState(() => _guess = next);
+  }
+
   @override
   void initState() {
     super.initState();
+    for (final c in [_item, _title, _details]) {
+      c.addListener(_suggest);
+    }
     if (s.sites.isNotEmpty) _site = str(s.sites.first, 'id');
     if (str(s.organisation, 'type') == 'School') _visibility = 'private';
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -247,7 +264,23 @@ class _ReportScreenState extends State<ReportScreen> {
         onChanged: (v) => setState(() => _location = v ?? ''),
       ),
       const SizedBox(height: 18),
+      TextField(controller: _item, maxLength: 200, decoration: const InputDecoration(labelText: 'Which item?', hintText: 'e.g. ceiling fan near the door', counterText: '')),
+      const SizedBox(height: 12),
+      TextField(controller: _title, maxLength: 160, decoration: const InputDecoration(labelText: 'Short title', hintText: 'e.g. Fan not spinning in room 204', counterText: '')),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _details,
+        minLines: 3,
+        maxLines: 6,
+        maxLength: 3000,
+        decoration: const InputDecoration(labelText: 'What happened?', hintText: 'Since when, how bad, anything staff should know', alignLabelWithHint: true),
+      ),
+      const SizedBox(height: 18),
       Text('Type of problem', style: text.titleMedium),
+      if (_guess?.top case final top? when top.probability >= 0.35) ...[
+        const SizedBox(height: 14),
+        _Suggestion(result: _guess!, chosen: _category, onUse: () => setState(() => _category = top.label)),
+      ],
       const SizedBox(height: 8),
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in categories)
@@ -263,18 +296,6 @@ class _ReportScreenState extends State<ReportScreen> {
             onSelected: (_) => setState(() => _category = c),
           ),
       ]),
-      const SizedBox(height: 18),
-      TextField(controller: _item, maxLength: 200, decoration: const InputDecoration(labelText: 'Which item?', hintText: 'e.g. ceiling fan near the door', counterText: '')),
-      const SizedBox(height: 12),
-      TextField(controller: _title, maxLength: 160, decoration: const InputDecoration(labelText: 'Short title', hintText: 'e.g. Fan not spinning in room 204', counterText: '')),
-      const SizedBox(height: 12),
-      TextField(
-        controller: _details,
-        minLines: 3,
-        maxLines: 6,
-        maxLength: 3000,
-        decoration: const InputDecoration(labelText: 'What happened?', hintText: 'Since when, how bad, anything staff should know', alignLabelWithHint: true),
-      ),
       if (str(s.organisation, 'type') != 'School' && !flag(room, 'private')) ...[
         const SizedBox(height: 4),
         SwitchListTile(
@@ -379,5 +400,41 @@ class _Steps extends StatelessWidget {
         if (i < 2) const SizedBox(width: 8),
       ],
     ]);
+  }
+}
+
+/// Shows the category the classifier picked, how sure it is, and the words that decided it.
+class _Suggestion extends StatelessWidget {
+  const _Suggestion({required this.result, required this.chosen, required this.onUse});
+  final ClassifierResult result;
+  final String chosen;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final top = result.top!;
+    final picked = top.label == chosen;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: Palette.accentSoft, borderRadius: BorderRadius.circular(14)),
+      child: Row(children: [
+        const Icon(Icons.auto_awesome_outlined, color: Palette.accent, size: 22),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Looks like ${top.label} · ${(top.probability * 100).round()}% sure', style: text.titleSmall?.copyWith(color: Palette.accent)),
+            if (result.evidence.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text('Because of: ${result.evidence.map((e) => '"${e.word}"').join(', ')}', style: text.bodySmall),
+            ],
+          ]),
+        ),
+        const SizedBox(width: 8),
+        picked
+            ? const Icon(Icons.check_circle, color: Palette.green)
+            : TextButton(onPressed: onUse, child: const Text('Use')),
+      ]),
+    );
   }
 }

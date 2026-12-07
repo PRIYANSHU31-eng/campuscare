@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
+import 'insights.dart';
 
 class TicketScreen extends StatefulWidget {
   const TicketScreen({super.key, required this.state, required this.ticketId});
@@ -109,6 +110,8 @@ class _TicketScreenState extends State<TicketScreen> {
                     Text('Being handled by ${str(t, 'assignee_name')}', style: text.bodyMedium?.copyWith(color: Palette.accent, fontWeight: FontWeight.w600)),
                   ],
                 ]),
+                const SizedBox(height: 12),
+                WhyPriority(state: s, ticket: t, analysis: _data!['analysis'] is Map ? obj(_data, 'analysis') : null),
                 if (flag(ev, 'available')) ...[
                   const SizedBox(height: 12),
                   _Section(title: 'Where it was taken', children: [

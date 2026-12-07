@@ -4,6 +4,7 @@ import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
 import 'admin.dart';
+import 'insights.dart';
 import 'report.dart';
 import 'ticket.dart';
 
@@ -250,6 +251,7 @@ class _TicketCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Row(children: [
                   StatusChip(statusOf(t)),
+                  if (str(t, 'priority_band').isNotEmpty) ...[const SizedBox(width: 6), PriorityBadge(score: num_(t, 'priority_score'), band: str(t, 'priority_band'))],
                   const Spacer(),
                   Text(timeAgo(num_(t, 'created_at')), style: text.bodySmall),
                 ]),

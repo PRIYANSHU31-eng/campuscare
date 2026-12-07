@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
+import 'insights.dart';
 import 'ticket.dart';
 
 const roleNames = {'admin': 'Admin', 'verifier': 'Verifier', 'technician': 'Maintenance staff', 'reporter': 'Student'};
@@ -18,6 +19,7 @@ class AdminScreen extends StatelessWidget {
     final tabs = <(String, Widget)>[
       ('Overview', _Overview(state: state)),
       ('To check', _Queue(state: state)),
+      ('Insights', InsightsTab(state: state)),
       if (admin) ...[
         ('People', _People(state: state)),
         ('Students', _Students(state: state)),
@@ -192,7 +194,12 @@ class _TicketTile extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text([str(t, 'ticket_no'), str(t, 'building'), str(t, 'room')].where((v) => v.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 6),
-            Row(children: [StatusChip(statusOf(t)), const Spacer(), Text(timeAgo(num_(t, 'created_at')))]),
+            Row(children: [
+              StatusChip(statusOf(t)),
+              if (str(t, 'priority_band').isNotEmpty) ...[const SizedBox(width: 6), PriorityBadge(score: num_(t, 'priority_score'), band: str(t, 'priority_band'))],
+              const Spacer(),
+              Text(timeAgo(num_(t, 'created_at'))),
+            ]),
           ]),
         ),
         onTap: () async {

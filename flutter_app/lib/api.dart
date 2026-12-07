@@ -102,6 +102,7 @@ class Api {
   Future<Json> bootstrap() => _get({'op': 'bootstrap'});
   Future<Json> workspace(String org) => _get({'op': 'workspace', 'org': org});
   Future<Json> detail(String org, String id) => _get({'op': 'detail', 'org': org, 'id': id});
+  Future<Json> insights(String org) => _get({'op': 'insights', 'org': org});
   Future<Json> action(String name, Json payload) => _json(() => _dio.post('/api/campuscare',
       data: jsonEncode({...payload, 'action': name}), options: Options(headers: _postHeaders, contentType: 'application/json')));
 
