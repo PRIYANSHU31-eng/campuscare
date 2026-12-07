@@ -140,6 +140,7 @@ export interface AdminDialogRecord {
   email?: string;
   role?: string;
   site_scope?: string;
+  active?: number;
 }
 
 export interface AccessCohort {
