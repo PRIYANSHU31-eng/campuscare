@@ -366,7 +366,7 @@ class _People extends StatelessWidget {
       builder: (context) => AlertDialog(
         backgroundColor: Palette.card,
         title: Text('Remove ${str(m, 'name')}?'),
-        content: const Text('They will no longer be able to sign in. Their past reports and comments stay.'),
+        content: const Text('They will no longer be able to sign in. Their past reports and comments stay, and you can switch them back on later with Change access.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove access')),
@@ -378,6 +378,25 @@ class _People extends StatelessWidget {
       await state.act('deactivate_member', {'memberId': str(m, 'id')});
       await state.refresh();
     }, '${str(m, 'name')} can no longer sign in.');
+  }
+
+  Future<void> _change(BuildContext context, Json m) async {
+    final name = str(m, 'name').contains('@') ? str(m, 'email') : str(m, 'name', str(m, 'email'));
+    final v = await _ask(context, 'Change access', [
+      _Spec('role', 'Role', initial: str(m, 'role'), options: roleNames),
+      _Spec('active', 'Can sign in', initial: flag(m, 'active') ? 'yes' : 'no', options: const {'yes': 'Yes', 'no': 'No, remove access'}),
+    ], note: '$name\n${str(m, 'email')}');
+    if (v == null || !context.mounted) return;
+    await _run(context, () async {
+      try {
+        await state.act('update_member', {'memberId': str(m, 'id'), 'role': v['role'], 'site_scope': str(m, 'site_scope', '*'), 'active': v['active'] == 'yes'});
+      } on ApiException catch (e) {
+        // The live server only understands this once Rohit deploys the update.
+        if (e.message == 'Unknown action.') throw ApiException(e.status, 'The server does not support changing access yet. It needs the latest CampusCare update.');
+        rethrow;
+      }
+      await state.refresh();
+    }, 'Access updated for $name.');
   }
 
   @override
@@ -402,9 +421,13 @@ class _People extends StatelessWidget {
                     ),
                     title: Text((str(m, 'name').contains('@') ? 'No name yet' : str(m, 'name', 'No name yet')) + (str(m, 'id') == me ? ' (you)' : '')),
                     subtitle: Text('${roleNames[str(m, 'role')] ?? str(m, 'role')} · ${str(m, 'email')}${flag(m, 'active') ? '' : ' · no access'}', maxLines: 2),
-                    trailing: flag(m, 'active') && str(m, 'id') != me
-                        ? IconButton(tooltip: 'Remove access', icon: const Icon(Icons.person_off_outlined), onPressed: () => _deactivate(context, m))
-                        : null,
+                    onTap: str(m, 'id') == me ? null : () => _change(context, m),
+                    trailing: str(m, 'id') == me
+                        ? null
+                        : Row(mainAxisSize: MainAxisSize.min, children: [
+                            IconButton(tooltip: 'Change access', icon: const Icon(Icons.manage_accounts_outlined), onPressed: () => _change(context, m)),
+                            if (flag(m, 'active')) IconButton(tooltip: 'Remove access', icon: const Icon(Icons.person_off_outlined), onPressed: () => _deactivate(context, m)),
+                          ]),
                   ),
                 ),
             ]),
