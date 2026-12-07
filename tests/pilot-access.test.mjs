@@ -252,6 +252,22 @@ test('deactivation cannot be bypassed by re-enrollment or by changing account em
  for(const email of ['student@bmsit.in','new@bmsit.in']){visitor=user(email,'original');for(const response of [await accessGet(),await accessPost('send_code'),await post('initialise'),await get('op=bootstrap')])assert.equal(response.status,403);}
  assert.equal(row('SELECT active FROM members WHERE user_id=?','original').active,0);
 });
+test('administrators can change a member role, switch a deactivated member back on, but never change themselves',async()=>{
+ await signIn(ADMIN);const self=row('SELECT id FROM members WHERE email=?',ADMIN).id;
+ assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Second admin',email:'second@bmsit.in',role:'admin',site_scope:'*'})).status,200);
+ const other=row('SELECT id FROM members WHERE email=?','second@bmsit.in').id;
+ assert.equal((await post('deactivate_member',{orgId:PILOT_ORG_ID,memberId:other})).status,200);
+ assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Second admin',email:'second@bmsit.in',role:'reporter',site_scope:'*'})).status,409);
+ assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:other,role:'reporter',site_scope:'*',active:true})).status,200);
+ assert.deepEqual({...row('SELECT role,active FROM members WHERE id=?',other)},{role:'reporter',active:1});
+ assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:other,role:'owner',site_scope:'*',active:true})).status,400);
+ assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:other,role:'verifier',site_scope:'unknown-site',active:true})).status,404);
+ assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:self,role:'reporter',site_scope:'*',active:true})).status,400);
+ assert.equal(row('SELECT role FROM members WHERE id=?',self).role,'admin');
+ approve('student@bmsit.in');await signIn('student@bmsit.in');
+ assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:other,role:'admin',site_scope:'*',active:true})).status,403);
+ assert.equal(row('SELECT role FROM members WHERE id=?',other).role,'reporter');
+});
 test('only designated administrator can claim setup access, and must first verify OTP',async()=>{
  visitor=user(ADMIN);assert.equal((await accessPost('save_cohort',{name:'Self-approved'})).status,401);assert.equal((await post('initialise')).status,401);await signIn(ADMIN,'admin-id');assert.equal(row('SELECT role FROM members WHERE user_id=?','admin-id').role,'admin');
  assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Outside',email:'outside@gmail.com',role:'admin',site_scope:'*'})).status,400);
