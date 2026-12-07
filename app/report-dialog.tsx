@@ -5,7 +5,8 @@ import {Button} from '@/components/ui/button';
 import {Check} from 'lucide-react';
 import {api,Field,SelectField,Busy,getPosition} from './ui';
 import {categories} from '@/lib/domain';
-import {SEED_CORPUS,findDuplicates,predictNaiveBayes,tokenize,trainNaiveBayes} from '@/lib/algorithms';
+import {findDuplicates,predictNaiveBayes,tokenize,trainNaiveBayes} from '@/lib/algorithms';
+import {complaintClassifierTraining} from '@/lib/classifier-training';
 import {listText,matchLabel,matchReasons} from './plain';
 import {fileFingerprint,photoFingerprint} from './photo-hash';
 import {CategoryChip} from './ui';
@@ -24,8 +25,7 @@ export default function ReportDialog({org,workspace,onClose,onCreated,onFollow}:
  async function capture(){setBusy(true);setError('');try{const p=await getPosition();const el=video.current;if(!el||!el.videoWidth)throw new Error('Wait for the camera to become ready.');const canvas=document.createElement('canvas');const scale=Math.min(1,1600/el.videoWidth);canvas.width=Math.round(el.videoWidth*scale);canvas.height=Math.round(el.videoHeight*scale);canvas.getContext('2d')!.drawImage(el,0,0,canvas.width,canvas.height);const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('Could not capture photo.')),'image/jpeg',.82));const photoHash=await fileFingerprint(blob)??photoFingerprint(canvas);const f=new FormData();f.set('orgId',org.id);f.set('sessionId',session);f.set('locationId',location);f.set('position',JSON.stringify(p));f.set('photo',blob,'capture.jpg');if(photoHash)f.set('photoHash',photoHash);const r=await fetch('/api/campuscare?op=photo',{method:'POST',headers:{'X-Campuscare-Request':'1'},body:f});const j=await r.json() as PhotoEvidenceResponse&{error?:string};if(!r.ok)throw new Error(j.error||'Photo could not be saved.');if(photoRef.current)URL.revokeObjectURL(photoRef.current);photoRef.current=URL.createObjectURL(blob);setPhoto(photoRef.current);setEvidence(j);stop();}catch(e){setError((e as Error).message);}finally{setBusy(false)}}
  async function submit(){setBusy(true);setError('');try{const r=await api<SubmittedComplaintResponse>('submit',{orgId:org.id,sessionId:session,locationId:location,title,description,item,category,visibility});toast.success('Complaint submitted for verification.');await onCreated(r.id);onClose();}catch(e){setError((e as Error).message);}finally{setBusy(false)}}
  const floors=[...new Set(workspace.locations.filter(l=>l.building_id===building).map(l=>l.floor))];const rooms=workspace.locations.filter(l=>l.building_id===building&&l.floor===floor);
- // Naive Bayes trained on the seed corpus plus every complaint this member can see.
- const model=useMemo(()=>trainNaiveBayes([...SEED_CORPUS,...workspace.tickets.filter(t=>!['duplicate','not_confirmed'].includes(t.verification)).map(t=>({text:`${t.title} ${t.item}`,label:t.category}))]),[workspace.tickets]);
+ const model=useMemo(()=>trainNaiveBayes(complaintClassifierTraining(workspace.tickets).training),[workspace.tickets]);
  const draft=`${title} ${item} ${description}`,words=tokenize(draft).length;
  const suggestion=useMemo(()=>words>=2?predictNaiveBayes(model,draft):null,[model,draft,words]),top=suggestion?.predictions[0];
  // Duplicate candidates: text, place and time fused into one score (no photo yet at this step).

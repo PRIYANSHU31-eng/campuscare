@@ -5,8 +5,9 @@ import {Button} from '@/components/ui/button';
 import {Textarea} from '@/components/ui/textarea';
 import {read,Busy,Empty,CategoryChip,PriorityBadge,Avatar} from './ui';
 import CampusMap,{STATUS_GROUPS,type StatusGroup} from './campus-map';
-import {ASSIGNMENT,DUPLICATE_THRESHOLD,HOTSPOT,PRIORITY_WEIGHTS,SCAN,SEED_CORPUS,duplicatePairs,evaluateClassifier,haversine,predictNaiveBayes,priorityScore,ruleBaselineDuplicate,spaceTimeScan,stDbscan,suggestAssignments,trainNaiveBayes} from '@/lib/algorithms';
-import type {PriorityWeights} from '@/lib/algorithms';
+import {ASSIGNMENT,DUPLICATE_THRESHOLD,HOTSPOT,PRIORITY_WEIGHTS,SCAN,duplicatePairs,evaluateClassifier,haversine,predictNaiveBayes,priorityScore,ruleBaselineDuplicate,scoreClassifier,spaceTimeScan,stDbscan,suggestAssignments,trainNaiveBayes} from '@/lib/algorithms';
+import type {ClassifierScore,PriorityWeights} from '@/lib/algorithms';
+import {complaintClassifierTraining} from '@/lib/classifier-training';
 import type {Organisation,Workspace,WorkspaceInsights} from '@/lib/models';
 import TodoView,{LEVELS,readLevel,saveLevel,type Level} from './insights-todo';
 
@@ -125,27 +126,42 @@ function AssignmentLab({data,onOpen}:LabProps){
  </div>;
 }
 
-/* Lexicon-augmented Naive Bayes */
+/* Lexicon-augmented Naive Bayes with character n-grams */
+type ClassifierCheck={unseen:ClassifierScore;hard:ClassifierScore;campus:ClassifierScore|null;sizes:{unseen:number;hard:number;campus:number}};
 function ClassifierLab({workspace}:LabProps){
- const training=useMemo(()=>[...SEED_CORPUS,...workspace.tickets.filter(t=>!['duplicate','not_confirmed'].includes(t.verification)).map(t=>({text:`${t.title} ${t.item} ${t.description}`,label:t.category}))],[workspace.tickets]);
+ const {campus,training}=useMemo(()=>complaintClassifierTraining(workspace.tickets),[workspace.tickets]);
  const model=useMemo(()=>trainNaiveBayes(training),[training]);
  const [text,setText]=useState('Water is leaking from the pipe under the washroom sink');
  const result=useMemo(()=>predictNaiveBayes(model,text),[model,text]);
- const [evaluation,setEvaluation]=useState<{lexicon:ReturnType<typeof evaluateClassifier>;plain:ReturnType<typeof evaluateClassifier>}|null>(null);
+ const [check,setCheck]=useState<ClassifierCheck|null>(null),[checking,setChecking]=useState(false),[checkError,setCheckError]=useState('');
+ async function evaluate(){
+  setChecking(true);setCheckError('');
+  try{
+   // The held-out sets are a separate chunk, fetched only when someone asks for the evaluation.
+   const {UNSEEN_TEST,HARD_TEST}=await import('../lib/complaint-testset');
+   const from=training.length-campus.length;
+   // This campus's complaints: each is predicted by the model minus its own counts (exact leave-one-out).
+   setCheck({unseen:scoreClassifier(model,UNSEEN_TEST),hard:scoreClassifier(model,HARD_TEST),campus:campus.length?evaluateClassifier(training,undefined,undefined,undefined,undefined,i=>i>=from):null,sizes:{unseen:UNSEEN_TEST.length,hard:HARD_TEST.length,campus:campus.length}});
+  }catch{setCheckError('The test sets could not be loaded. Check the connection and try again.');}
+  finally{setChecking(false);}
+ }
+ const score=(s:ClassifierScore|null,n:number)=>s?`${pct(s.accuracy)} of ${n}, top two ${pct(s.top2)}`:'None confirmed yet';
  return <div className="lab lab-split">
   <aside className="lab-side">
    <h3>Category classifier</h3>
-   <p className="body-copy">Multinomial Naive Bayes with Laplace smoothing, plus a domain word list as pseudo-counts. It suggests the category while a student types.</p>
-   <dl className="lab-facts"><div><dt>Training examples</dt><dd>{training.length}</dd></div><div><dt>From this campus</dt><dd>{training.length-SEED_CORPUS.length}</dd></div><div><dt>Vocabulary</dt><dd>{model.vocabulary.length}</dd></div></dl>
-   <Button type="button" onClick={()=>setEvaluation({lexicon:evaluateClassifier(training),plain:evaluateClassifier(training,1,null)})}>Evaluate leave-one-out</Button>
-   {evaluation&&<dl className="lab-facts"><div><dt>Accuracy with word list</dt><dd>{pct(evaluation.lexicon.accuracy)}</dd></div><div><dt>Accuracy without</dt><dd>{pct(evaluation.plain.accuracy)}</dd></div><div><dt>Macro F1 with word list</dt><dd>{evaluation.lexicon.macroF1.toFixed(2)}</dd></div></dl>}
+   <p className="body-copy">Multinomial Naive Bayes over words and their character 3- and 4-grams, with a word list in English, Hindi, Kannada and Telugu as pseudo-counts. It learns from {training.length-campus.length} campus-style complaints, typos and short forms included, and from verified complaints visible to you. It suggests the category while a student types.</p>
+   <dl className="lab-facts"><div><dt>Training examples</dt><dd>{training.length}</dd></div><div><dt>From this campus</dt><dd>{campus.length}</dd></div><div><dt>Words known</dt><dd>{model.vocabulary.length}</dd></div></dl>
+   <Button type="button" disabled={checking} onClick={()=>void evaluate()}>{checking?'Evaluating…':'Evaluate on held-out complaints'}</Button>
+   {checkError&&<p className="body-copy" role="alert">{checkError}</p>}
+   {check&&<dl className="lab-facts"><div><dt>Unseen wording (synthetic)</dt><dd>{score(check.unseen,check.sizes.unseen)}</dd></div><div><dt>Hard cases (hand-written)</dt><dd>{score(check.hard,check.sizes.hard)}</dd></div><div><dt>This campus, leave-one-out</dt><dd>{score(check.campus,check.sizes.campus)}</dd></div></dl>}
   </aside>
   <div className="lab-main">
    <label className="try-label" htmlFor="classifier-try">Try a complaint</label>
    <Textarea id="classifier-try" value={text} onChange={e=>setText(e.currentTarget.value)} className="try-input"/>
    <ul className="prediction-list">{result.predictions.slice(0,5).map(p=><li key={p.label}><CategoryChip category={p.label}/><span className="meter-bar" style={{['--v' as string]:p.probability}}/><b>{pct(p.probability)}</b></li>)}</ul>
-   {!!result.evidence.length&&<p className="evidence-terms">Strongest evidence for {result.predictions[0]?.label}: {result.evidence.map(e=><span key={e.term}>{e.word}<small>+{e.weight.toFixed(1)}</small></span>)}</p>}
-   {evaluation&&<><h3 className="mt-6">Leave-one-out confusion matrix</h3><div className="confusion-wrap"><table className="confusion"><thead><tr><th>Actual, predicted</th>{evaluation.lexicon.labels.map(l=><th key={l}>{l}</th>)}<th>Recall</th></tr></thead><tbody>{evaluation.lexicon.labels.map(a=>{const row=evaluation.lexicon.confusion[a],total=Object.values(row).reduce((s,n)=>s+n,0)||1,stats=evaluation.lexicon.perClass.find(c=>c.label===a)!;return <tr key={a}><th>{a}</th>{evaluation.lexicon.labels.map(b=><td key={b} className={a===b?'is-diagonal':''} style={{['--v' as string]:row[b]/total}}>{row[b]||''}</td>)}<td>{pct(stats.recall)}</td></tr>;})}</tbody></table></div></>}
+   {!!result.evidence.length&&<p className="evidence-terms">Strongest evidence for {result.predictions[0]?.label}: {result.evidence.map(e=><span key={e.word}>{e.word}<small>+{e.weight.toFixed(1)}</small></span>)}</p>}
+   {check&&<><h3 className="mt-6">Confusion matrix, unseen wording</h3><div className="confusion-wrap"><table className="confusion"><thead><tr><th>Actual, predicted</th>{check.unseen.labels.map(l=><th key={l}>{l}</th>)}<th>Recall</th></tr></thead><tbody>{check.unseen.labels.map(a=>{const row=check.unseen.confusion[a],total=Object.values(row).reduce((s,n)=>s+n,0)||1,stats=check.unseen.perClass.find(c=>c.label===a);return <tr key={a}><th>{a}</th>{check.unseen.labels.map(b=><td key={b} className={a===b?'is-diagonal':''} style={{['--v' as string]:row[b]/total}}>{row[b]||''}</td>)}<td>{stats?pct(stats.recall):''}</td></tr>;})}</tbody></table></div></>}
+   {!!check?.campus?.mistakes.length&&<><h3 className="mt-6">Missed on this campus</h3><ul className="body-copy">{check.campus.mistakes.slice(0,5).map((m,i)=><li key={i}>“{m.text.slice(0,120)}”: {m.label}, suggested {m.guess}</li>)}</ul></>}
   </div>
  </div>;
 }

@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tokenize,inverseDocumentFrequency,tfidf,cosine,trainNaiveBayes,predictNaiveBayes,evaluateClassifier,SEED_CORPUS,findDuplicates,duplicatePairs,ruleBaselineDuplicate,dHash,hamming,isPhotoHash,photoReuse,betaReputation,priorityScore,hungarian,suggestAssignments,stDbscan,weeklyTrend,duplicateScore,reportText,DUPLICATE,DUPLICATE_THRESHOLD,spaceTimeScan,mulberry32} from '../lib/algorithms.ts';
+import {charGrams,scoreClassifier,textFeatures,CATEGORY_LEXICON,tokenize,inverseDocumentFrequency,tfidf,cosine,trainNaiveBayes,predictNaiveBayes,evaluateClassifier,SEED_CORPUS,findDuplicates,duplicatePairs,ruleBaselineDuplicate,dHash,hamming,isPhotoHash,photoReuse,betaReputation,priorityScore,hungarian,suggestAssignments,stDbscan,weeklyTrend,duplicateScore,reportText,DUPLICATE,DUPLICATE_THRESHOLD,spaceTimeScan,mulberry32} from '../lib/algorithms.ts';
+import {readFileSync} from 'node:fs';
+import {parseCsv} from '../scripts/csv.mjs';
+import {REALISTIC_TRAIN} from '../lib/complaint-corpus.ts';
+import {UNSEEN_TEST,HARD_TEST} from '../lib/complaint-testset.ts';
+import {build} from 'esbuild';
+import {fileURLToPath} from 'node:url';
+
+test('classifier training uses titles and items from verified campus reports',async()=>{
+ const {outputFiles}=await build({entryPoints:[fileURLToPath(new URL('../lib/classifier-training.ts',import.meta.url))],bundle:true,format:'esm',write:false});
+ const {complaintClassifierTraining}=await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+ const report={title:'Projector flickers',item:'Ceiling projector',category:'Classroom technology',description:'Private report details'};
+ const tickets=['pending','needs_info','not_confirmed','duplicate','verified'].map(verification=>({...report,verification}));
+ const {campus,training}=complaintClassifierTraining(tickets);
+ assert.deepEqual(campus,[{text:'Projector flickers Ceiling projector',label:'Classroom technology'}]);
+ assert.deepEqual(training,[...SEED_CORPUS,...REALISTIC_TRAIN,...campus]);
+});
 
 const DAY=86_400_000,now=Date.UTC(2026,10,10);
 
@@ -30,6 +46,54 @@ test('leave-one-out evaluation reports accuracy and a full confusion matrix; the
  assert.ok(r.accuracy>plain.accuracy,`lexicon ${r.accuracy} vs plain ${plain.accuracy}`);
  assert.equal(r.labels.length,9);
  assert.equal(Object.values(r.confusion).reduce((s,row)=>s+Object.values(row).reduce((a,b)=>a+b,0),0),SEED_CORPUS.length);
+});
+
+test('tokeniser joins a/c, wi-fi and r.o and drops Hindi, Kannada and Telugu function words; the classifier also drops request filler',()=>{
+ assert.deepEqual(tokenize('A/C not cooling, wi-fi down, R.O. leaking'),['ac','cool','wifi','ro','leak']);
+ assert.deepEqual(tokenize('fan nahi chal raha hai'),['fan','chal']);
+ assert.deepEqual(textFeatures('sir pls fix the fan asap, 2nd floor alli',null).words.map(f=>f.term),['fan']);
+ assert.deepEqual(textFeatures('fan',[3]).grams.map(f=>f.term),['<fa','fan','an>']);
+});
+
+test('character n-grams let a misspelt word share most features with the right one',()=>{
+ assert.deepEqual(charGrams('fan'),['<fa','fan','an>','<fan','fan>']);
+ const share=(a,b)=>{const x=new Set(charGrams(a)),y=charGrams(b);return y.filter(g=>x.has(g)).length/y.length;};
+ assert.ok(share('projector','projecter')>0.5);
+ assert.ok(share('projector','geyser')<0.1);
+});
+
+test('leave-one-out by subtracting one example\'s counts equals retraining without it',()=>{
+ let correct=0;
+ SEED_CORPUS.forEach((e,i)=>{if(predictNaiveBayes(trainNaiveBayes(SEED_CORPUS.filter((_,j)=>j!==i)),e.text).predictions[0].label===e.label)correct++;});
+ assert.equal(evaluateClassifier(SEED_CORPUS).accuracy,correct/SEED_CORPUS.length);
+});
+
+test('complaints typed the way students type them reach the right category, with the typed words as evidence',()=>{
+ const model=trainNaiveBayes([...SEED_CORPUS,...REALISTIC_TRAIN]);
+ for(const [text,label] of [['fan nt wrking in 302 pls','Electrical'],['bathroom me paani nahi aa raha','Plumbing'],['kudiyo neeru illa 2nd floor alli','Drinking water'],['projecter not wrking in 204','Classroom technology'],['lift madhyadalli nintide','Lifts'],['AC thanda nahi kar raha lab me','Appliances'],['tredmill belt slipping','Gym equipment'],['kursi tooti hui hai','Furniture'],['kachra uthaya nahi canteen ke paas','Other']])
+  assert.equal(predictNaiveBayes(model,text).predictions[0].label,label,text);
+ assert.ok(predictNaiveBayes(model,'projecter not wrking').evidence.some(e=>e.word==='projecter'));
+});
+
+test('on complaints it never trained on, the campus-style model clearly beats a words-only model of the seed reports',()=>{
+ const model=trainNaiveBayes([...SEED_CORPUS,...REALISTIC_TRAIN]),seedOnly=trainNaiveBayes(SEED_CORPUS,1,CATEGORY_LEXICON,2,0);
+ const unseen=scoreClassifier(model,UNSEEN_TEST),hard=scoreClassifier(model,HARD_TEST);
+ assert.ok(unseen.accuracy>=0.8&&unseen.top2>=0.93,`unseen ${unseen.accuracy} top-2 ${unseen.top2}`);
+ assert.ok(hard.accuracy>=0.83,`hard ${hard.accuracy}`);
+ assert.ok(unseen.accuracy-scoreClassifier(seedOnly,UNSEEN_TEST).accuracy>=0.08);
+ assert.equal(Object.values(unseen.confusion).reduce((s,row)=>s+Object.values(row).reduce((a,b)=>a+b,0),0),UNSEEN_TEST.length);
+});
+
+test('dataset files and generated modules agree, and no test complaint or base complaint is in the training set',()=>{
+ const read=f=>parseCsv(readFileSync(new URL(`../data/complaints/${f}`,import.meta.url),'utf8'));
+ const train=read('train.csv'),unseen=read('test.csv'),hard=read('hard.csv'),texts=list=>list.map(r=>r.text+'|'+(r.category||r.label)).sort();
+ assert.deepEqual(texts(train),texts(REALISTIC_TRAIN));
+ assert.deepEqual(texts(unseen),texts(UNSEEN_TEST));
+ assert.deepEqual(texts(hard),texts(HARD_TEST));
+ const key=t=>t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,' ').trim(),seen=new Set(train.map(r=>key(r.text))),bases=new Set(train.map(r=>r.base));
+ assert.ok(unseen.every(r=>!seen.has(key(r.text))&&!bases.has(r.base)));
+ assert.ok(hard.every(r=>!seen.has(key(r.text))));
+ for(const set of [train,unseen,hard]) assert.equal(new Set(set.map(r=>r.category)).size,9);
 });
 
 const base={id:'a',title:'Ceiling fan not spinning',item:'Fan near the window',description:'The fan hums but the blades do not turn',category:'Electrical',locationId:'r204',buildingId:'acad',createdAt:now};
