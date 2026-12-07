@@ -23,7 +23,14 @@ const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 
 /* ------------------------------------------------------------------ 1. Text */
 
-const STOP = new Set(('a an the and or but of to in on at for with from by is are was were be been being it its this that these those there here near not no very too also into over under as if then than so we i you he she they them our my your their has have had do does did can could will would should may might just still only about after before when while which who what where why how all any some more most less other such own same up down out off again once both each few please since today yesterday morning evening last first second third one two three side room floor block near next its it\'s im dont doesnt cant').split(' '));
+const STOP = new Set(('a an the and or but of to in on at for with from by is are was were be been being it its this that these those there here near not no very too also into over under as if then than so we i you he she they them our my your their has have had do does did can could will would should may might just still only about after before when while which who what where why how all any some more most less other such own same up down out off again once both each few please since today yesterday morning evening last first second third one two three side room floor block near next its it\'s im dont doesnt cant' +
+ // Hindi, Kannada and Telugu function words, as students type them in Latin script
+ ' hai hain ho tha thi ka ki ke ko me mein se pe par ne nahi nahin nhi bhi aur ya ye yeh wo kya kar karo raha rahi rahe gaya gayi hua hui bahut abhi sab koi kuch jaldi bhai yaar ji alli ide illa agide aagide aagtilla agtilla aagtide agtide maadi madi tumba swalpa bega inda hatra olage guru maga machaa lo ledu levu undi chala').split(' '));
+/**
+ * Greetings, requests, durations and floor numbers: they say nothing about the category, so the classifier drops
+ * them too. The duplicate score keeps them, as it was tuned and evaluated with the list above.
+ */
+const FILLER = new Set('sir madam maam mam pls plz plss plzz kindly asap urgent urgently fix fixed repair repaired issue problem complaint complained help someone check look needful earliest thanks thank hello hi dear team respected sort solve soon immediately quickly request regarding sorry sari theek karwao day days week weeks month months hour hours minute minutes 1st 2nd 3rd 4th 5th flr'.split(' '));
 
 /** Light suffix stemmer: enough to join leak/leaking/leaked/leaks, never a full Porter stemmer. */
 export function stem(word: string): string {
@@ -34,9 +41,18 @@ export function stem(word: string): string {
  return word;
 }
 
+/** Abbreviations that punctuation would split into single letters: a/c, a.c → ac; w.c → wc; r.o → ro; wi-fi, wi fi → wifi. */
+const JOINS: [RegExp, string][] = [[/\ba ?[./] ?c\b/g, 'ac'], [/\bw ?[./] ?c\b/g, 'wc'], [/\br ?[./] ?o\b/g, 'ro'], [/\bwi ?-? ?fi\b/g, 'wifi']];
+
+/** The words of a text as typed: lower-case, punctuation removed, one-letter words, numbers and stop words dropped. */
+function words(text: string, drop: Set<string> | null = null): string[] {
+ let t = text.toLowerCase().normalize('NFKD');
+ for (const [pattern, joined] of JOINS) t = t.replace(pattern, joined);
+ return t.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w) && !drop?.has(w) && !/^\d+$/.test(w));
+}
+
 export function tokenize(text: string): string[] {
- return text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)
-  .filter(w => w.length > 1 && !STOP.has(w) && !/^\d+$/.test(w)).map(stem);
+ return words(text).map(stem);
 }
 
 export type SparseVector = Map<string, number>;
@@ -70,97 +86,180 @@ export function cosine(a: SparseVector, b: SparseVector): number {
 /* ------------------------------------------------- 2. Naive Bayes classifier */
 
 export type LabelledText = { text: string; label: string };
+/** Character n-gram counts: a second, sub-word view of the same text, weighted against the word counts. */
+export type GramTable = { weight: number; alpha: number; sizes: number[]; tokens: Record<string, number>; counts: Record<string, Record<string, number>> };
 export type NaiveBayesModel = {
  classes: string[]; alpha: number; vocabulary: string[];
  documents: Record<string, number>; tokens: Record<string, number>;
  counts: Record<string, Record<string, number>>; total: number;
+ grams: GramTable | null;
 };
 export type Prediction = { label: string; probability: number };
 export type ClassifierResult = { predictions: Prediction[]; evidence: { term: string; word: string; weight: number }[] };
 
-/** Map each stem back to the first word in the text that produced it, for display. */
-function surfaceWords(text: string) {
- const map = new Map<string, string>();
- for (const w of text.toLowerCase().normalize('NFKD').replace(/[^a-z0-9\s]/g, ' ').split(/\s+/)) if (w && !map.has(stem(w))) map.set(stem(w), w);
- return map;
+/**
+ * Defaults, chosen by grouped 5-fold cross-validation on the training split only (docs/ALGORITHMS.md § 3):
+ * word smoothing α, lexicon pseudo-counts, the weight λ of the character n-gram view, its smoothing and n-gram sizes.
+ */
+export const CLASSIFIER = { alpha: 1, lexiconWeight: 8, gramWeight: 0.1, gramAlpha: 1, gramSizes: [3, 4] };
+
+/** Character n-grams of one word with boundary marks, so that misspellings share most of them: projecter ≈ projector. */
+export function charGrams(word: string, sizes: number[] = CLASSIFIER.gramSizes): string[] {
+ const w = `<${word}>`, out: string[] = [];
+ for (const n of sizes) for (let i = 0; i + n <= w.length; i++) out.push(w.slice(i, i + n));
+ return out;
+}
+
+type Feature = { term: string; word: string };
+type Features = { words: Feature[]; grams: Feature[] };
+/** What the classifier reads from a text: word stems, and the character n-grams of each word (none when sizes is null). */
+export function textFeatures(text: string, sizes: number[] | null = CLASSIFIER.gramSizes): Features {
+ const ws = words(text, FILLER);
+ return { words: ws.map(word => ({ term: stem(word), word })), grams: sizes ? ws.flatMap(word => charGrams(word, sizes).map(term => ({ term, word }))) : [] };
 }
 
 /**
- * Domain lexicon: words a maintenance desk associates with each category. Used as pseudo-counts
- * (lexicon-augmented Naive Bayes), so short complaints classify well before the campus has history.
+ * Domain lexicon: words a maintenance desk associates with each category, including the Hindi, Kannada and
+ * Telugu words students type for the same things. Used as pseudo-counts (lexicon-augmented Naive Bayes),
+ * so short complaints classify well before the campus has history.
  */
 export const CATEGORY_LEXICON: Record<string, string> = {
- Electrical: 'fan light bulb tube switch socket plug wire wiring power electric electricity mcb fuse spark shock voltage regulator panel current bulb led tripping',
- Plumbing: 'tap leak leaking pipe drain flush toilet washroom bathroom sink basin shower urinal clog blocked choked overflow sewage commode valve',
- Furniture: 'chair desk table bench cupboard wardrobe door hinge drawer bed shelf rack leg backrest seat wood broken furniture locker',
- 'Classroom technology': 'projector screen hdmi cable computer pc laptop speaker microphone mic audio smart board wifi network internet printer display signal',
- 'Drinking water': 'drinking cooler purifier ro dispenser filter bottle potable taste dirty cold water',
+ Electrical: 'fan light bulb tube switch socket plug wire wiring power electric electricity mcb fuse spark shock voltage regulator panel current bulb led tripping tubelight inverter charging pankha bijli',
+ Plumbing: 'tap leak leaking pipe drain flush toilet washroom bathroom sink basin shower urinal clog blocked choked overflow sewage commode valve cistern drainage plumber nal nali',
+ Furniture: 'chair desk table bench cupboard wardrobe door hinge drawer bed shelf rack leg backrest seat wood broken furniture locker cot carpenter kursi kurchi almari meju',
+ 'Classroom technology': 'projector screen hdmi cable computer pc laptop speaker microphone mic audio smart board wifi network internet printer display signal keyboard mouse monitor lan',
+ 'Drinking water': 'drinking cooler purifier ro dispenser filter bottle potable taste dirty cold water peene kudiyo',
  Appliances: 'ac air conditioner refrigerator fridge microwave geyser heater washing machine exhaust oven stove induction cooling',
  Lifts: 'lift elevator stuck floor door button cabin alarm jerk',
  'Gym equipment': 'gym treadmill dumbbell weights bench press cycle rowing pulley machine plate pull bar exercise',
- Other: 'garbage dustbin paint wall tile glass window gate lock sign notice pigeon dog cleaning broom',
+ Other: 'garbage dustbin paint wall tile glass window gate lock sign notice pigeon dog cleaning broom mosquito kachra kasa khidki',
+};
+
+type Table = { tokens: Record<string, number>; counts: Record<string, Record<string, number>> };
+const tally = (table: Table, label: string, terms: string[], n: number) => {
+ const bag = table.counts[label] || (table.counts[label] = {});
+ for (const t of terms) { bag[t] = (bag[t] || 0) + n; table.tokens[label] = (table.tokens[label] || 0) + n; }
 };
 
 /**
- * Train a multinomial Naive Bayes model: one counting pass, O(total tokens).
- * Each lexicon word adds `lexiconWeight` pseudo-occurrences to its category.
+ * Train a multinomial Naive Bayes model: one counting pass, O(total features).
+ * Each lexicon word adds `lexiconWeight` pseudo-occurrences to its category. With `gramWeight` > 0 the model
+ * also counts each word's character 3- and 4-grams in a second table.
  */
-export function trainNaiveBayes(examples: LabelledText[], alpha = 1, lexicon: Record<string, string> | null = CATEGORY_LEXICON, lexiconWeight = 2): NaiveBayesModel {
- const documents: Record<string, number> = {}, tokens: Record<string, number> = {}, counts: Record<string, Record<string, number>> = {}, vocab = new Set<string>();
- const add = (label: string, term: string, n: number) => { const bag = counts[label] || (counts[label] = {}); bag[term] = (bag[term] || 0) + n; tokens[label] = (tokens[label] || 0) + n; vocab.add(term); };
- for (const { text, label } of examples) {
-  documents[label] = (documents[label] || 0) + 1;
-  for (const t of tokenize(text)) add(label, t, 1);
- }
- if (lexicon) for (const [label, words] of Object.entries(lexicon)) if (documents[label]) for (const t of tokenize(words)) add(label, t, lexiconWeight);
- return { classes: Object.keys(documents).sort(), alpha, vocabulary: [...vocab].sort(), documents, tokens, counts, total: examples.length };
+export function trainNaiveBayes(examples: LabelledText[], alpha = CLASSIFIER.alpha, lexicon: Record<string, string> | null = CATEGORY_LEXICON, lexiconWeight = CLASSIFIER.lexiconWeight, gramWeight = CLASSIFIER.gramWeight): NaiveBayesModel {
+ const sizes = gramWeight > 0 ? CLASSIFIER.gramSizes : null, documents: Record<string, number> = {};
+ const wordTable: Table = { tokens: {}, counts: {} }, gramTable: Table = { tokens: {}, counts: {} };
+ const add = (label: string, f: Features, n: number) => { tally(wordTable, label, f.words.map(x => x.term), n); if (sizes) tally(gramTable, label, f.grams.map(x => x.term), n); };
+ for (const { text, label } of examples) { documents[label] = (documents[label] || 0) + 1; add(label, textFeatures(text, sizes), 1); }
+ if (lexicon) for (const [label, list] of Object.entries(lexicon)) if (documents[label]) add(label, textFeatures(list, sizes), lexiconWeight);
+ const vocabulary = [...new Set(Object.values(wordTable.counts).flatMap(Object.keys))].sort();
+ return { classes: Object.keys(documents).sort(), alpha, vocabulary, documents, tokens: wordTable.tokens, counts: wordTable.counts, total: examples.length,
+  grams: sizes ? { weight: gramWeight, alpha: CLASSIFIER.gramAlpha, sizes, tokens: gramTable.tokens, counts: gramTable.counts } : null };
 }
 
-function logLikelihood(model: NaiveBayesModel, label: string, term: string) {
- const v = model.vocabulary.length || 1;
- return Math.log(((model.counts[label]?.[term] || 0) + model.alpha) / ((model.tokens[label] || 0) + model.alpha * v));
+/** Total count of each term over all classes, cached per model: tells known terms from unseen ones, and |V|. */
+const TOTALS = new WeakMap<NaiveBayesModel, { words: Map<string, number>; grams: Map<string, number> }>();
+function totalsOf(model: NaiveBayesModel) {
+ let t = TOTALS.get(model);
+ if (!t) {
+  const sum = (counts: Record<string, Record<string, number>>) => { const m = new Map<string, number>(); for (const bag of Object.values(counts)) for (const [term, n] of Object.entries(bag)) m.set(term, (m.get(term) || 0) + n); return m; };
+  t = { words: sum(model.counts), grams: sum(model.grams?.counts || {}) };
+  TOTALS.set(model, t);
+ }
+ return t;
 }
+const countTerms = (list: Feature[]) => { const m = new Map<string, number>(); for (const x of list) m.set(x.term, (m.get(x.term) || 0) + 1); return m; };
 
 /**
- * Posterior P(c | d) ∝ P(c) · Π P(w | c)^n(w,d), computed in log space and normalised with
- * log-sum-exp. Evidence lists the terms that most favour the winning class over the runner-up:
- * weight(w) = log P(w | c1) − log P(w | c2).
+ * Posterior P(c | d) ∝ P(c) · Π P(w | c)^n(w,d) · Π P(g | c)^(λ·n(g,d)) over words w and character n-grams g,
+ * with P(t | c) = (n(t, c) + α) / (n(c) + α · |V|), in log space and normalised with log-sum-exp.
+ * `held` removes one training example's own counts first, which makes leave-one-out exact without retraining.
  */
-export function predictNaiveBayes(model: NaiveBayesModel, text: string): ClassifierResult {
- const terms = tokenize(text).filter(t => model.vocabulary.length === 0 || model.counts && model.vocabulary.includes(t));
- if (!model.total) return { predictions: [], evidence: [] };
+function posterior(model: NaiveBayesModel, f: Features, held: LabelledText | null = null) {
+ const totals = totalsOf(model), g = model.grams;
+ const view = (all: Map<string, number>, list: Feature[]) => {
+  const own = held ? countTerms(list) : new Map<string, number>();
+  let gone = 0, ownAll = 0; for (const [term, n] of own) { ownAll += n; if ((all.get(term) || 0) - n <= 1e-9) gone++; }
+  return { own, ownAll, size: Math.max(1, all.size - gone), known: (term: string) => (all.get(term) || 0) - (own.get(term) || 0) > 1e-9 };
+ };
+ const w = view(totals.words, f.words), gv = view(totals.grams, f.grams), mine = (c: string) => held !== null && c === held.label;
+ const ll = (table: Table, alpha: number, v: ReturnType<typeof view>, c: string, term: string) => {
+  const ownTerm = mine(c) ? v.own.get(term) || 0 : 0, ownAll = mine(c) ? v.ownAll : 0;
+  return Math.log(((table.counts[c]?.[term] || 0) - ownTerm + alpha) / ((table.tokens[c] || 0) - ownAll + alpha * v.size));
+ };
+ const wordLL = (c: string, term: string) => ll(model, model.alpha, w, c, term);
+ const gramLL = (c: string, term: string) => g ? g.weight * ll(g, g.alpha, gv, c, term) : 0;
+ const words = f.words.filter(x => w.known(x.term)), grams = g ? f.grams.filter(x => gv.known(x.term)) : [];
+ const total = model.total - (held ? 1 : 0);
  const scores = model.classes.map(c => {
-  let s = Math.log(model.documents[c] / model.total);
-  for (const t of terms) s += logLikelihood(model, c, t);
+  const docs = model.documents[c] - (mine(c) ? 1 : 0);
+  let s = docs > 0 ? Math.log(docs / total) : -Infinity;
+  for (const x of words) s += wordLL(c, x.term);
+  for (const x of grams) s += gramLL(c, x.term);
   return { label: c, s };
  });
  const max = Math.max(...scores.map(x => x.s)), z = scores.reduce((acc, x) => acc + Math.exp(x.s - max), 0);
  const predictions = scores.map(x => ({ label: x.label, probability: Math.exp(x.s - max) / z })).sort((a, b) => b.probability - a.probability);
- const [first, second] = predictions, words = surfaceWords(text);
- const evidence = !first || !second ? [] : [...new Set(terms)]
-  .map(term => ({ term, word: words.get(term) || term, weight: logLikelihood(model, first.label, term) - logLikelihood(model, second.label, term) }))
-  .filter(e => e.weight > 0).sort((a, b) => b.weight - a.weight).slice(0, 5);
+ return { predictions, words, grams, wordLL, gramLL };
+}
+
+/**
+ * Predict a category. Evidence lists the typed words that most favour the winning class c₁ over the runner-up c₂:
+ * weight(word) = [log P(w | c₁) − log P(w | c₂)] + λ · Σ over the word's n-grams of the same difference.
+ */
+export function predictNaiveBayes(model: NaiveBayesModel, text: string): ClassifierResult {
+ if (!model.total) return { predictions: [], evidence: [] };
+ const { predictions, words, grams, wordLL, gramLL } = posterior(model, textFeatures(text, model.grams?.sizes || null));
+ const [first, second] = predictions;
+ if (!first || !second) return { predictions, evidence: [] };
+ const byWord = new Map<string, number>();
+ for (const x of words) byWord.set(x.word, (byWord.get(x.word) || 0) + wordLL(first.label, x.term) - wordLL(second.label, x.term));
+ for (const x of grams) byWord.set(x.word, (byWord.get(x.word) || 0) + gramLL(first.label, x.term) - gramLL(second.label, x.term));
+ const evidence = [...byWord].map(([word, weight]) => ({ term: stem(word), word, weight })).filter(e => e.weight > 0).sort((a, b) => b.weight - a.weight).slice(0, 5);
  return { predictions, evidence };
 }
 
-/** Leave-one-out evaluation: accuracy, macro F1 and a confusion matrix. O(n · train). */
-export function evaluateClassifier(examples: LabelledText[], alpha = 1, lexicon: Record<string, string> | null = CATEGORY_LEXICON) {
- const labels = [...new Set(examples.map(e => e.label))].sort();
- const confusion: Record<string, Record<string, number>> = {};
+export type ClassifierScore = {
+ accuracy: number; top2: number; macroF1: number; labels: string[];
+ perClass: { label: string; precision: number; recall: number; f1: number; support: number }[];
+ confusion: Record<string, Record<string, number>>;
+ mistakes: { text: string; label: string; guess: string; probability: number }[];
+};
+/** Accuracy, top-2 accuracy, per-class precision / recall / F1, macro F1 and the confusion matrix. */
+function summarise(results: { text: string; label: string; ranked: Prediction[] }[], classes: string[]): ClassifierScore {
+ const labels = [...new Set([...classes, ...results.map(r => r.label)])].sort(), confusion: Record<string, Record<string, number>> = {};
  for (const a of labels) { confusion[a] = {}; for (const b of labels) confusion[a][b] = 0; }
- let correct = 0;
- examples.forEach((example, i) => {
-  const model = trainNaiveBayes(examples.filter((_, j) => j !== i), alpha, lexicon);
-  const guess = predictNaiveBayes(model, example.text).predictions[0]?.label || labels[0];
-  confusion[example.label][guess] = (confusion[example.label][guess] || 0) + 1;
-  if (guess === example.label) correct++;
- });
- const perClass = labels.map(label => {
-  const tp = confusion[label][label], fp = labels.reduce((s, other) => s + (other === label ? 0 : confusion[other][label]), 0), fn = labels.reduce((s, other) => s + (other === label ? 0 : confusion[label][other]), 0);
+ let correct = 0, top2 = 0;
+ const mistakes: ClassifierScore['mistakes'] = [];
+ for (const r of results) {
+  const guess = r.ranked[0]?.label || labels[0];
+  confusion[r.label][guess]++;
+  if (guess === r.label) correct++; else mistakes.push({ text: r.text, label: r.label, guess, probability: r.ranked[0]?.probability || 0 });
+  if (r.ranked.slice(0, 2).some(p => p.label === r.label)) top2++;
+ }
+ const perClass = labels.filter(label => results.some(r => r.label === label)).map(label => {
+  const tp = confusion[label][label], fp = labels.reduce((s, o) => s + (o === label ? 0 : confusion[o][label]), 0), fn = labels.reduce((s, o) => s + (o === label ? 0 : confusion[label][o]), 0);
   const precision = tp + fp ? tp / (tp + fp) : 0, recall = tp + fn ? tp / (tp + fn) : 0;
   return { label, precision, recall, f1: precision + recall ? 2 * precision * recall / (precision + recall) : 0, support: tp + fn };
  });
- return { accuracy: examples.length ? correct / examples.length : 0, macroF1: perClass.reduce((s, c) => s + c.f1, 0) / (perClass.length || 1), perClass, confusion, labels };
+ const n = results.length || 1;
+ return { accuracy: correct / n, top2: top2 / n, macroF1: perClass.reduce((s, c) => s + c.f1, 0) / (perClass.length || 1), labels, perClass, confusion, mistakes };
+}
+
+/** Score a trained model on held-out examples it never saw. O(n · features · classes). */
+export function scoreClassifier(model: NaiveBayesModel, examples: LabelledText[]): ClassifierScore {
+ return summarise(examples.map(e => ({ ...e, ranked: predictNaiveBayes(model, e.text).predictions })), model.classes);
+}
+
+/**
+ * Exact leave-one-out evaluation. The model is a table of counts, so leaving one example out is a subtraction of
+ * its own counts, not a retraining: O(total features + n · features · classes) instead of O(n · training).
+ * `scored` limits the examples that are held out and scored, for example to a campus's own complaints; the rest
+ * always stay in training.
+ */
+export function evaluateClassifier(examples: LabelledText[], alpha = CLASSIFIER.alpha, lexicon: Record<string, string> | null = CATEGORY_LEXICON, lexiconWeight = CLASSIFIER.lexiconWeight, gramWeight = CLASSIFIER.gramWeight, scored: (index: number) => boolean = () => true): ClassifierScore {
+ const model = trainNaiveBayes(examples, alpha, lexicon, lexiconWeight, gramWeight), sizes = model.grams?.sizes || null;
+ return summarise(examples.filter((_, i) => scored(i)).map(e => ({ ...e, ranked: posterior(model, textFeatures(e.text, sizes), e).predictions })), model.classes);
 }
 
 /** Hand-written seed examples so suggestions work before the campus has history. */

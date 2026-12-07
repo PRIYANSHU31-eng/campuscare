@@ -1,0 +1,4 @@
+<!-- The building from the website's favicon (public/favicon.svg). Tinted where it is used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:pathData="M8,24V10l8,-4 8,4v14H8Zm5,-10h2m3,0h2m-7,5h2m3,0h2" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineJoin="round" />
+</vector>

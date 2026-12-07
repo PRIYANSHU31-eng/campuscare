@@ -6,9 +6,11 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -60,7 +62,7 @@ import java.io.File
             try {
                 val position = device.position()
                 val jpeg = device.preparePhoto(File(photoPath), position)
-                val result = state.api.uploadPhoto(state.orgId, session, location, position, jpeg)
+                val result = state.api.uploadPhoto(state.orgId, session, location, position, jpeg, device.fingerprint(jpeg))
                 receivedAt = result.long("receivedAt"); accuracy = result.double("accuracy")
             } catch (e: Exception) { error = e.message.orEmpty() } finally { busy = false }
         } else { error = "No photo was captured. Open the camera to try again."; receivedAt = 0 }
@@ -78,19 +80,25 @@ import java.io.File
     val photoFresh = receivedAt > 0 && now - receivedAt < 115000
     fun back() { if (!busy) { if (photoPath.isNotEmpty()) File(photoPath).delete(); onBack() } }
     BackHandler { if (!busy && step > 1) { step--; receivedAt = 0 } else back() }
-    Scaffold(topBar = { TopAppBar(title = { Text("Raise complaint") }, navigationIcon = { IconButton({ back() }, enabled = !busy) { Icon(Icons.Outlined.ArrowBack, "Back to complaints") } }) }, containerColor = Canvas) { padding ->
-        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Scaffold(topBar = { TopAppBar(title = { Text("Raise complaint") }, navigationIcon = { IconButton({ back() }, enabled = !busy) { Icon(Icons.Outlined.ArrowBack, "Back to complaints") } }) }, containerColor = Paper) { padding ->
+        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { listOf("Location", "Details", "Photo").forEachIndexed { index, label ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { Surface(color = if (step >= index + 1) Teal else Line, shape = MaterialTheme.shapes.extraLarge) { Text((index + 1).toString(), Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = if (step >= index + 1) Color.White else Muted, fontSize = 12.sp) }; Text(label, fontSize = 13.sp, color = if (step >= index + 1) Teal else Muted) }
+                val number = index + 1
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(color = if (step == number) Signal else if (step > number) Hover else Color.Transparent, shape = RoundedCornerShape(4.dp), border = BorderStroke(1.dp, if (step == number) Signal else HairlineStrong)) {
+                        Text(number.toString(), Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = if (step == number) SignalInk else if (step > number) Ink else Ink3, fontSize = 12.sp, fontFamily = Mono)
+                    }
+                    Text(label, fontSize = 13.sp, color = if (step == number) Ink else if (step > number) Ink2 else Ink3)
+                }
             } }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Ink2, trackColor = Hairline)
             if (error.isNotEmpty()) Notice(error, true)
             when (step) {
                 1 -> {
                     Panel {
-                        Icon(Icons.Outlined.MyLocation, null, Modifier.size(42.dp), tint = Teal)
-                        Text("Let’s locate the issue", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        Text("We check your location only for a new report. You can follow complaints from anywhere.", color = Muted)
+                        Icon(Icons.Outlined.MyLocation, null, Modifier.size(30.dp), tint = Ink3)
+                        Text("Let’s locate the issue", fontSize = 22.sp, fontWeight = FontWeight.Medium, color = Ink)
+                        Text("We check your location only for a new report. You can follow complaints from anywhere.", color = Ink3)
                         Picker("Site", site, state.workspace.arr("sites").objects().map { it.string("id") to it.string("name") }, { site = it })
                         if (state.workspace.arr("sites").length() == 0) Notice("Your administrator must add a site, building and area first.")
                         PrimaryButton(if (busy) "Checking location…" else "Check my location", !busy && site.isNotEmpty()) {
@@ -112,10 +120,10 @@ import java.io.File
                         FormField("Issue title", title, { title = it.take(160) })
                         FormField("What happened?", description, { description = it.take(3000) }, multiline = true)
                         if (state.organisation.string("type") != "School" && rooms.find { it.string("id") == location }?.bool("private") != true) Picker("Visibility", visibility, listOf("shared" to "Shared summary", "private" to "Private issue"), { visibility = it })
-                        else Text("This area’s complaints are private to you and authorised staff.", color = Muted, fontSize = 13.sp)
+                        else Text("This area’s complaints are private to you and authorised staff.", color = Ink3, fontSize = 13.sp)
                     }
                     val similar = state.tickets.filter { it.string("location_id") == location && it.string("category") == category && it.string("status") !in listOf("resolved", "closed") && it.string("verification") != "duplicate" }.take(3)
-                    if (similar.isNotEmpty()) Panel { Text("Already reported?", fontWeight = FontWeight.Bold); Text("Follow an existing issue if it is the same fault.", color = Muted, fontSize = 14.sp); similar.forEach { ticket -> Text(ticket.string("title")); OutlinedButton({ onFollow(ticket) }) { Text("Follow this complaint") } } }
+                    if (similar.isNotEmpty()) Panel { Text("Already reported?", fontWeight = FontWeight.Medium, color = Ink); Text("Follow an existing issue if it is the same fault.", color = Ink3, fontSize = 14.sp); similar.forEach { ticket -> Text(ticket.string("title"), color = Ink2); SmallButton("Follow this complaint") { onFollow(ticket) } } }
                     PrimaryButton("Continue to photo", !busy) {
                         if (location.isEmpty() || item.isBlank() || title.trim().length < 8 || description.trim().length < 15) error = "Choose the area, name the item, add a title of at least 8 characters and a description of at least 15 characters."
                         else { error = ""; step = 3; receivedAt = 0 }
@@ -124,14 +132,14 @@ import java.io.File
                 }
                 3 -> {
                     Panel {
-                        Text(title, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        Text("${candidates.find { it.string("id") == building }?.string("name")} · $floor · ${rooms.find { it.string("id") == location }?.string("name")}", color = Muted, fontSize = 14.sp)
-                        Text("Photograph the faulty item and its surroundings. Avoid including people.", color = Muted, fontSize = 14.sp)
+                        Text(title, fontWeight = FontWeight.Medium, fontSize = 18.sp, color = Ink)
+                        Text("${candidates.find { it.string("id") == building }?.string("name")}, $floor, ${rooms.find { it.string("id") == location }?.string("name")}", color = Ink3, fontSize = 14.sp)
+                        Text("Photograph the faulty item and its surroundings. Avoid including people.", color = Ink3, fontSize = 14.sp)
                         val bitmap = remember(photoPath, receivedAt) { if (receivedAt > 0) BitmapFactory.decodeFile(photoPath) else null }
                         if (bitmap != null) Image(bitmap.asImageBitmap(), "Captured issue photo", Modifier.fillMaxWidth().height(220.dp), contentScale = ContentScale.Crop)
                         else EmptyState("Photo evidence is required", "Use your camera to capture the issue now.", Icons.Outlined.PhotoCamera)
-                        OutlinedButton({ if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera() else cameraPermission.launch(Manifest.permission.CAMERA) }, Modifier.fillMaxWidth(), enabled = !busy) { Icon(Icons.Outlined.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text(if (receivedAt > 0) "Retake photo" else "Open camera") }
-                        if (receivedAt > 0) Notice(if (photoFresh) "Photo and location received · ±${accuracy.toInt()} m\nSubmit within ${((115000 - (now - receivedAt)) / 1000).coerceAtLeast(0)} seconds." else "The photo evidence expired. Please take a fresh photo.", !photoFresh)
+                        SecondaryButton(if (receivedAt > 0) "Retake photo" else "Open camera", Modifier.fillMaxWidth(), enabled = !busy, icon = Icons.Outlined.PhotoCamera) { if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) openCamera() else cameraPermission.launch(Manifest.permission.CAMERA) }
+                        if (receivedAt > 0) Notice(if (photoFresh) "Photo and location received, ±${accuracy.toInt()} m.\nSubmit within ${((115000 - (now - receivedAt)) / 1000).coerceAtLeast(0)} seconds." else "The photo evidence expired. Please take a fresh photo.", !photoFresh)
                     }
                     PrimaryButton(if (busy) "Please wait…" else "Submit for verification", !busy && photoFresh) {
                         scope.launch { busy = true; error = ""; try {
@@ -141,7 +149,7 @@ import java.io.File
                         } catch (e: Exception) { error = e.message.orEmpty() } finally { busy = false } }
                     }
                     TextButton({ step = 2; receivedAt = 0; error = "" }, enabled = !busy) { Text("Edit details") }
-                    Text("Location and photo evidence support staff verification. They do not automatically verify the reported fault.", fontSize = 12.sp, color = Muted)
+                    Text("Location and photo evidence support staff verification. They do not automatically verify the reported fault.", fontSize = 12.sp, color = Ink3)
                 }
             }
         }

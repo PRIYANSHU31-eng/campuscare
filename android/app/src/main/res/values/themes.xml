@@ -1,11 +1,13 @@
 <resources>
-    <style name="Theme.CampusCare.Base" parent="android:style/Theme.Material.Light.NoActionBar">
+    <!-- Hallmark Console: the app is dark on every phone, matching the website. -->
+    <style name="Theme.CampusCare.Base" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:statusBarColor">#FFFFFF</item>
-        <item name="android:navigationBarColor">#164E50</item>
+        <item name="android:windowBackground">@color/campuscare_paper</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">@color/campuscare_paper</item>
+        <item name="android:navigationBarColor">@color/campuscare_paper</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:colorAccent">#E95850</item>
+        <item name="android:colorAccent">@color/campuscare_signal</item>
     </style>
     <style name="Theme.CampusCare" parent="Theme.CampusCare.Base" />
 </resources>

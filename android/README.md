@@ -1,43 +1,43 @@
 # CampusCare for Android
 
-A native Kotlin / Jetpack Compose client for the existing CampusCare maintenance portal. The interface follows MyGate's familiar community-app patterns: a workspace selector, quick actions, Helpdesk cards, an Updates feed, bottom navigation, and a prominent yellow complaint action. CampusCare uses its own name, icons, colours, and implementation.
+A native Kotlin / Jetpack Compose client for the CampusCare maintenance portal used in the BMSIT pilot. Version 0.2 follows the website's Hallmark Console design: graphite dark surfaces, 1 dp hairlines and no shadows. Amber marks the one primary action on a screen, the current step and people. Cool blue marks measured readings such as complaint numbers, times, counts and scores. Green and red are kept for status. The app is dark on every phone, whatever the system theme.
 
-<p>
-  <img src="docs/android-home.png" width="250" alt="CampusCare native Android home screen" />
-  <img src="docs/android-helpdesk.png" width="250" alt="CampusCare native Helpdesk screen" />
-</p>
-
-Screenshots show fictional local sample data. The old 0.1 GitHub release is historical and predates direct BMSIT OTP login. For a current installable APK, open [the latest Android build](https://github.com/rohitk987/campuscare/actions/workflows/android-build.yml), select a successful run and download its `CampusCare-Android-BMSIT` artifact.
+The screenshots in `docs/` show the 0.1 preview's earlier light design and are kept only as history.
 
 ## Install the current BMSIT build
 
-Download the `CampusCare-Android-BMSIT.apk` artifact from the [latest successful Android build](https://github.com/rohitk987/campuscare/actions/workflows/android-build.yml) and install it on Android 8.0 or later. Open **CampusCare**, then **Sign in to your workspace**. The app connects to the [CampusCare portal](https://campuscare-dln.pages.dev). Students need an official BMSIT account, a current approved enrollment record and email OTP verification.
+Download the `CampusCare-Android-BMSIT` artifact from the [latest successful Android build](https://github.com/rohitk987/campuscare/actions/workflows/android-build.yml), unzip it and install `CampusCare-Android-BMSIT.apk` on Android 8.0 or later. Open **CampusCare**, then **Sign in and verify BMSIT email**. The app connects to the [CampusCare portal](https://campuscare-dln.pages.dev). Students need an official BMSIT account, a current approved enrolment record and email code verification.
 
-This APK is a debug-signed development preview, not a Play Store release. Android may ask you to permit installation from the app used to open the APK.
+This APK is a debug-signed development preview, not a Play Store release. Android may ask you to allow installation from the app used to open the APK. Each GitHub build is signed with a new debug key, so Android will not install one build over another: uninstall the earlier CampusCare app first, then sign in again.
 
 ## Implemented screens and workflows
 
-- Home: organisation switching, quick actions, complaint counts, and recent complaints.
-- Helpdesk: search, category/status filters, own complaints, followed issues, review queue, and assigned work.
-- New report: native precise-location permission, fresh GPS/network reading, server boundary check, building suggestions, valid floor/area selectors, item details, and duplicate suggestions.
-- Evidence: native camera capture intent, image rotation/resizing, EXIF GPS metadata, fresh location associated with the upload, authenticated multipart upload, and evidence-expiry countdown. The interface offers no gallery picker.
-- Complaint detail: private photo download, location evidence, chronological history, staff verification, assignment, repair progress, hold/resume, resolution confirmation, comments, and reviewed reopening.
-- Updates: reporter notifications, direct complaint links, and mark-all-read.
-- Administration: create workspaces, add/edit sites and buildings, add areas, approve/deactivate members, assign site scopes, and update workspace settings.
-- Emergency instructions remain accessible without location or camera permission.
-- Profile, sign-out, configurable trusted server origin, and activity-recreation state retention.
+- Home: quick actions, complaint counts and recent complaints. Verifiers and administrators see the most urgent open complaints first.
+- Helpdesk: search, category and status filters, own complaints, followed issues, review queue and assigned work. Each complaint shows its priority score and band (Critical, High, Medium or Low) from the server's triage.
+- To do (verifiers and administrators): the website's To do view from Insights. Jobs to assign with a suggested technician (administrators can assign one job or all of them), possible duplicates with plain reasons and a two-step merge, photos sent with two different reports, repeated problems in one place, the five complaints to fix first with the main reason for each, reporters to watch, and this week's reported and fixed counts. It reads `GET /api/campuscare?op=insights`; nothing changes until someone confirms.
+- New report: precise-location permission, a fresh GPS or network reading, the server's boundary check, building suggestions, floor and area selectors, item details and duplicate suggestions.
+- Evidence: native camera capture, rotation and resizing, EXIF GPS metadata, a fresh location with the upload, authenticated multipart upload and an evidence-expiry countdown. There is no gallery picker. Each photo carries its fingerprint (a 64-bit dHash) in the same `photoHash` form field the website sends, so a photo reused across reports is caught whether it came from the app or a browser.
+- Complaint detail: private photo download, location evidence, history, staff verification, assignment, repair progress, hold and resume, resolution confirmation, comments and reviewed reopening. Reviewers also see the triage: the main reason for the priority, the reporter's record, the suggested technician (preselected when assigning), likely duplicates and the photo fingerprint with any reuse.
+- Updates: notifications with direct complaint links and mark all read.
+- Administration: add and edit sites and buildings, add areas, approve and deactivate members, assign site scopes and update workspace settings. Workspaces are not created from the app; the pilot has a single BMSIT workspace.
+- Emergency instructions remain available without location or camera permission.
+- Profile, sign-out, a configurable trusted server origin and state that survives activity recreation.
 
-New reports require location and photo evidence. Authentication, tracking, comments, and reopening requests do not require the reporter to be on site. The server remains authoritative for memberships, scopes, evidence freshness, duplicate submissions, and workflow permissions.
+New reports require location and photo evidence. Sign-in, tracking, comments and reopening requests do not require the reporter to be on site. The server remains authoritative for memberships, scopes, evidence freshness, duplicate submissions, workflow permissions and every triage score.
+
+### How the photo fingerprint matches the website
+
+The website hashes the encoded JPEG after the browser decodes it and draws it at 9 × 8 pixels on a canvas. Chrome draws that canvas with plain bilinear sampling and no mipmaps. The app hashes the same uploaded bytes and scales them with `Bitmap.createScaledBitmap(..., filter = true)`, which uses the same Skia bilinear sampling. In a headless Chrome 153 comparison on four camera-sized test photos, bilinear sampling agreed with the browser within 1 bit of 64, while area averaging differed by 11 to 28 bits. The grey weights, bit order and hex format are ported from `lib/algorithms.ts` and pinned by `PhotoFingerprintTest`.
 
 ## Authentication and current limits
 
-The sign-in WebView opens CampusCare's **direct BMSIT email and OTP login**. No ChatGPT account is required. Tap **Check sign-in** after verifying the code. Native requests use the shared same-origin session cookies. HTTP 401/428 and explicitly classified enrollment/domain/deactivation denials clear protected state; ordinary workflow permission errors retain the session. Old request responses are discarded after access changes. Sign-out revokes the CampusCare session and clears local state. No identity headers, passwords, bypass tokens, or service credentials are embedded in the app. Cookies are never sent to another origin during redirects; production connections require HTTPS. Previously distributed APKs do not include the updated logout method; rebuild this source for that change.
+The sign-in WebView opens CampusCare's direct BMSIT email and code login. No ChatGPT account is required. Tap **Check sign-in** after verifying the code. Native requests use the shared same-origin session cookies. HTTP 401 and 428 responses and explicitly classified enrolment, domain or deactivation denials clear protected state; ordinary workflow permission errors keep the session. Old request responses are discarded after access changes. Sign-out revokes the CampusCare session and clears local state. No identity headers, passwords, bypass tokens or service credentials are embedded in the app. Cookies are never sent to another origin during redirects, and production connections require HTTPS.
 
-Historical emulator tests cover local session reuse. **The updated direct email OTP flow has not yet been verified on a physical phone.** The current WebView displays CampusCare's own email/code form and shares its session with native requests. If institutional SSO is added later, validate that provider's supported native sign-in flow separately; the present email OTP login does not use an external identity provider.
+**The direct email code flow has not yet been verified on a physical phone.** The WebView shows CampusCare's own email and code form and shares its session with native requests. If institutional SSO is added later, validate that provider's supported native sign-in flow separately.
 
-The portal login page is shared by link; protected data requires the server-checked BMSIT identity, OTP session, current enrollment or explicitly approved staff role, and active membership. Institutional SSO, platform billing, background push notifications, and Play Store publication are outside this preview. Existing server limitations described in the root README still apply.
+Protected data requires the server-checked BMSIT identity, a code-verified session, a current enrolment or explicitly approved staff role, and active membership. Institutional SSO, background push notifications and Play Store publication are outside this preview. Existing server limitations described in the root README still apply.
 
-GPS accuracy varies indoors and does not identify a floor. The native client rejects location readings flagged as mock, but neither GPS nor a camera intent proves physical presence or a genuine defect. Staff verification is still required.
+GPS accuracy varies indoors and does not identify a floor. The app rejects location readings flagged as mock, but neither GPS nor a camera intent proves physical presence or a genuine defect. Staff verification is still required.
 
 ## Open and build
 
@@ -53,59 +53,56 @@ On Windows:
 .\gradlew.bat :app:assembleDebug
 ```
 
-The normal output is `app/build/outputs/apk/debug/app-debug.apk`. Each push that changes Android source or Gradle configuration also builds an APK and publishes it in GitHub Actions for 90 days. Set `ANDROID_HOME` to your installed SDK, or use an untracked `local.properties` containing `sdk.dir=...`. Signing keys and machine-specific paths are excluded from source control.
+The output is `app/build/outputs/apk/debug/app-debug.apk`. GitHub Actions builds an APK, publishes it for 90 days and then runs the unit tests on every push to `main` or to a branch named `android-*` that changes Android source or Gradle configuration. You can also start the **Android APK** workflow by hand from the Actions tab. Set `ANDROID_HOME` to your installed SDK, or use an untracked `local.properties` containing `sdk.dir=...`. Signing keys and machine-specific paths are excluded from source control.
 
-For a machine with limited space, `CAMPUSCARE_BUILD_ROOT` can place module build output on another drive; `GRADLE_USER_HOME` and Gradle's `--project-cache-dir` control the other caches. No machine-specific drive is hardcoded in application source.
+On a machine with limited space, `CAMPUSCARE_BUILD_ROOT` can place module build output on another drive; `GRADLE_USER_HOME` and Gradle's `--project-cache-dir` control the other caches.
 
 ## Run against the local backend
 
-Follow the root README to migrate and start the existing web backend at `http://127.0.0.1:5173`. Then:
+Follow the root README to migrate and start the web backend at `http://127.0.0.1:5173`. Then:
 
 ```sh
 adb reverse tcp:5173 tcp:5173
 ```
 
-In the Android app, open **Connection settings** and use `http://127.0.0.1:5173`. Debug builds also support the emulator host alias `10.0.2.2`. HTTP for arbitrary hosts is rejected. Production builds accept HTTPS only.
-
-The backend's old development identity is rejected by the current BMSIT policy. The historical instrumentation suite uses its tagged backend and synthetic **Android integration checks** workspace; it does not establish current OTP sign-in readiness. The current access-policy unit tests run without a server or mail provider.
+In the app, open **Connection settings** and use `http://127.0.0.1:5173`. Debug builds also accept the emulator host alias `10.0.2.2`. HTTP for any other host is rejected, and production builds accept HTTPS only.
 
 ## Android verification
 
-For the current BMSIT access handling, run the five unit tests and eight device tests:
+Unit tests (no device, server or mail provider needed): `AccessPolicyTest` covers access-loss classification and `PhotoFingerprintTest` pins the fingerprint to vectors produced by the website's own `lib/algorithms.ts`.
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.campuscare.app.NativeAccessTest
+./gradlew :app:testDebugUnitTest
 ```
 
-The device tests start an in-process loopback HTTP fixture. They check OTP expiry, enrollment revocation, ordinary permission errors, identity changes, stale responses and cookies, redirect cancellation, shared cookies and the CampusCare logout endpoint. No mail provider or college account is required; the fixture is absent from the application APK. These tests do not establish hosted WebView sign-in or real OTP delivery.
+Device tests for the BMSIT access handling start an in-process loopback HTTP fixture and check code expiry, enrolment revocation, ordinary permission errors, identity changes, stale responses and cookies, redirect cancellation, shared cookies and the logout endpoint:
 
-The following historical workflow tests require their tagged backend; the current BMSIT backend rejects the old development identity. With that local backend and an Android 15 emulator running, use the Windows runner to keep the emulator's synthetic GPS reading fresh throughout the tests:
-
-```powershell
-.\scripts\test-local.ps1
+```sh
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.campuscare.app.NativeAccessTest
 ```
 
-On other platforms, run `adb reverse tcp:5173 tcp:5173`, send `adb emu geo fix 77.5946 12.9716` once per second in a second terminal, and run `./gradlew :app:connectedDebugAndroidTest`. Stop the coordinate updates when the tests finish. These coordinates belong only to the local test workspace; the runner does not change production boundaries.
+The other instrumentation tests (`MobileUiTest`, `NativeReportFlowTest`, `ApiIntegrationTest`) are historical. They were written for the earlier multi-workspace preview, look for its old sign-in label and workspace switcher, and need their tagged local backend; they must be updated before they can run against the current app. `scripts/test-local.ps1` remains for that backend.
 
-The instrumentation suite exercises native login/navigation, tenant and reporting gates, JPEG resizing/geotagging, multipart evidence upload/download, idempotent submission, and repair/reopening transitions. The native report test uses the emulator's location provider and intercepts only the external camera intent to return an explicitly synthetic test photo. Test-only fixtures are compiled into the separate test APK, not the deliverable app.
-
-Physical camera behavior, real campus boundaries/accuracy, provider-specific production sign-in, and multi-account operation still need a pilot on actual devices. See `TESTING.md` for the recorded results and their scope.
+Physical camera behaviour, real campus boundaries and accuracy, the To do actions against live data and production sign-in still need a pilot on actual phones. See `TESTING.md` for recorded results and their scope.
 
 ## Source layout
 
 | File | Purpose |
 | --- | --- |
-| `MainActivity.kt`, `Design.kt` | Native app shell, home/helpdesk/updates/profile, visual components |
-| `AppState.kt` | Workspace state and available workflow actions |
+| `MainActivity.kt` | App shell, bottom navigation, home, helpdesk, updates and profile |
+| `Design.kt` | Hallmark Console colours, theme and shared components |
+| `AppState.kt` | Workspace and triage state, available workflow actions |
 | `AuthScreen.kt`, `ApiClient.kt` | Portal sign-in, safe connection settings, authenticated requests |
-| `ReportScreen.kt`, `DeviceEvidence.kt` | Reporting wizard, Android permissions, camera and geotagging |
-| `TicketScreen.kt` | Evidence, timeline, and repair/review actions |
-| `ManagementScreen.kt` | Workspaces, facilities, memberships, settings |
-| `src/androidTest/` | Local backend and Android UI integration tests |
+| `ReportScreen.kt`, `DeviceEvidence.kt` | Reporting wizard, permissions, camera, geotagging and the photo fingerprint |
+| `Fingerprint.kt` | dHash and Hamming distance, ported from the website |
+| `TicketScreen.kt` | Evidence, triage, timeline and repair or review actions |
+| `TodoScreen.kt`, `TodoModel.kt` | Staff To do list built from the server's insights |
+| `Plain.kt` | Plain-language triage reasons, ported from the website's `app/plain.ts` |
+| `ManagementScreen.kt` | Sites, buildings, areas, members and settings |
+| `src/test/`, `src/androidTest/` | Unit tests and device tests |
 
-## Design and platform references
+## References
 
-- [MyGate Helpdesk](https://help.mygate.in/articles/124167-how-to-raise-a-helpdesk-ticket-on-mygate-app)
-- [MyGate July 2025 dashboard and Helpdesk update](https://mygate.com/wp-content/uploads/2025/11/Society-Dashboard-Updates-July-25_compressed.pdf)
+- The website's design tokens: `app/tokens.css`
 - [Android WebView and authentication guidance](https://developer.android.com/develop/ui/views/layout/webapps)
 - [Android command-line builds](https://developer.android.com/build/building-cmdline)

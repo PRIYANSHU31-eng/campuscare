@@ -1,0 +1,181 @@
+text,category,why
+the fan in 203 spins for a minute then stops on its own,Electrical,no 'not working' phrase
+lights in the girls hostel corridor go off every evening at 7,Electrical,hostel context
+"plug next to bed 3 melted, burning plastic smell",Electrical,'melted' is new; bed suggests Furniture
+socket near the projector table has no power so my laptop dies in class,Electrical,projector and laptop suggest Classroom technology
+"gym fan is not working, very stuffy while working out",Electrical,gym suggests Gym equipment
+pankha band pada hai room 117 me,Electrical,Hindi
+202 class alli ondu fan kooda thirugta illa,Electrical,Kannada
+LED panel light in the HOD cabin is dead,Electrical,'LED panel' phrasing
+emergency light in the stairs not glowing,Electrical,'emergency light'
+"fan regulater broke, fan only runs at full",Electrical,typo in 'regulator'
+electric shock from the metal switch plate in A block washroom,Electrical,washroom suggests Plumbing
+the extension board in the lab is burnt,Electrical,'extension board'
+"outside light near the parking is off, very dark",Electrical,outdoor light
+TUBELIGHT FLICKERING FROM 1 WEEK!!!,Electrical,capitals and punctuation
+no electricity in the whole 3rd floor of BSN block,Electrical,'electricity'
+"fan wobbling dangerously, might fall",Electrical,'wobbling' is a Furniture word
+MCB box in corridor making buzzing sound,Electrical,noise wording
+current hogtha irutte every 10 min hostel alli,Electrical,Kannada
+light switch for the lab is behind the cupboard and broken,Electrical,cupboard suggests Furniture
+bulb holder hanging loose from the ceiling,Electrical,'holder'
+water gushing out of the pipe joint behind the urinals,Plumbing,'gushing'
+the tap in the ladies washroom on 1st floor won't stop running,Plumbing,'running'
+toilet overflowed and the water is coming into the corridor,Plumbing,corridor
+nal ki tonti toot gayi,Plumbing,Hindi 'tonti' (faucet)
+commode alli neeru hogtha illa,Plumbing,Kannada
+seepage from the bathroom above is dripping on my bed,Plumbing,bed suggests Furniture
+"the basin is choked with hair, water stays",Plumbing,'choked'
+no water in any of the toilets in labs block today,Plumbing,'no water' also fits Drinking water
+"flush button stuck, keeps flushing",Plumbing,'button' and 'stuck' suggest Lifts
+bad drainage smell in the corridor near washroom,Plumbing,smell suggests Other
+"health faucet pipe burst, water everywhere",Plumbing,'health faucet'
+hand wash sink tap is loose and spins,Plumbing,'loose'
+"shower mixer broken, only cold water comes",Plumbing,'cold water' suggests Drinking water
+urinal pipe is leaking onto the floor,Plumbing,floor
+"overhead tank overflowing since morning, water wasted",Plumbing,'overhead tank'
+toilet seat cover broken and flush tank cracked,Plumbing,'seat' and 'broken' suggest Furniture
+kitchen sink in the mess is blocked,Plumbing,mess suggests Appliances
+bathroom lo tap close avvatledu,Plumbing,Telugu
+drainage blocked in front of the hostel,Plumbing,outdoor
+PIPE LEAKING NEAR STAIRCASE PLS SEND PLUMBER,Plumbing,capitals
+half the desks in 305 have broken writing pads,Furniture,'writing pads'
+the bench in the front row has a loose plank,Furniture,'plank'
+my bed's plywood base cracked,Furniture,'plywood'
+cupboard shelf collapsed with my books,Furniture,'collapsed'
+the chair wheels came off in the faculty room,Furniture,'wheels'
+kursi ki seat phat gayi hai,Furniture,Hindi
+"table alladutha ide, bareyoke aagta illa",Furniture,Kannada
+wooden door of 108 is swollen and doesn't shut,Furniture,'swollen'
+library reading table edge is splintered,Furniture,'splintered'
+sofa in the waiting area has springs poking out,Furniture,'springs'
+"lab stool is broken, one leg missing",Furniture,'stool'
+the rack in my room is bent and leaning,Furniture,'leaning'
+drawer handle missing on the teacher's table,Furniture,'missing' is a Gym word in training
+dining tables in the mess are wobbly,Furniture,mess suggests Appliances
+classroom door hinge squeaking and loose,Furniture,'squeaking'
+students have to share chairs because 8 are broken in 210,Furniture,long sentence
+bed lo oka kalu virigindi,Furniture,Telugu
+wardrobe mirror door came off the hinge,Furniture,mirror suggests Gym equipment
+BENCH BROKEN IN ROOM 401,Furniture,capitals
+the podium in the seminar hall is wobbling,Furniture,seminar hall suggests Classroom technology
+the projector turns off by itself after 10 minutes,Classroom technology,'turns off'
+no audio from the ceiling speakers during lecture,Classroom technology,ceiling
+lab PCs can't connect to the server for the exam,Classroom technology,'server'
+smart board pen not working,Classroom technology,'pen'
+the wifi in reading hall shows connected but no internet,Classroom technology,'connected'
+HDMI port on the podium is loose,Classroom technology,podium and loose suggest Furniture
+screen in 302 has lines on it,Classroom technology,'screen' only
+projector se image nahi aa rahi,Classroom technology,Hindi
+lab alli 10 systems ge OS illa,Classroom technology,Kannada
+printer in the CDC prints blank pages,Classroom technology,'blank pages'
+mic battery dead in the auditorium every event,Classroom technology,'battery'
+keyboard and mouse missing in system 32,Classroom technology,'missing'
+ethernet cable cut in the networks lab,Classroom technology,'ethernet'
+"projector fan very loud, can't hear the lecture",Classroom technology,'fan' suggests Electrical
+computer lab AC is fine but 5 monitors are dead,Classroom technology,'AC' suggests Appliances
+wifi raavatledu library lo,Classroom technology,Telugu
+PROJECTOR NO DISPLAY ROOM 107,Classroom technology,capitals
+"the lab software licence expired, matlab not opening",Classroom technology,software
+classroom speakers have a constant humming noise,Classroom technology,'humming'
+attendance biometric scanner not reading fingers,Classroom technology,'biometric'
+the water cooler near the library gives hot water,Drinking water,'hot water' suggests Appliances
+drinking water dispenser in the food court is empty all day,Drinking water,'dispenser'
+RO unit making a loud noise and no water comes out,Drinking water,noise
+water from the cooler smells like rust,Drinking water,'rust'
+"the cooler tap is dripping, puddle on the floor",Drinking water,'tap' and 'dripping' suggest Plumbing
+peene ka paani khatam ho gaya hai 2nd floor pe,Drinking water,Hindi
+cooler alli neeru tumba bisi ide,Drinking water,Kannada
+filtered water tastes of chlorine,Drinking water,'filtered'
+can't find any drinking water in the labs block,Drinking water,'find'
+saw insects inside the water cooler tank,Drinking water,'insects' suggest Other
+"purifier red light on, water not filtering",Drinking water,'light' suggests Electrical
+RO purifier in the mess gives water with white particles,Drinking water,mess
+students drinking from washroom taps because the cooler is broken,Drinking water,washroom and taps suggest Plumbing
+water bottle filling point not working in hostel,Drinking water,'filling point'
+cooler water is muddy colour,Drinking water,'muddy'
+thaagu neellu dorakatledu,Drinking water,Telugu
+DRINKING WATER NOT AVAILABLE IN 4TH FLOOR,Drinking water,capitals
+the water cans are not refilled in the department,Drinking water,'cans'
+kudiyo neeru cooler switch off aagide,Drinking water,Kannada; 'switch' suggests Electrical
+aquaguard leaking and water tastes bitter,Drinking water,'aquaguard' and 'leaking'
+the AC in the seminar hall blows warm air,Appliances,'warm air'
+geyser in bathroom 3 is giving electric shock,Appliances,shock suggests Electrical
+microwave door doesn't close,Appliances,door suggests Furniture or Lifts
+"fridge freezer full of ice, door won't shut",Appliances,'freezer'
+washing machine not draining water,Appliances,'draining' suggests Plumbing
+AC water leaking on the computers in lab 4,Appliances,'leaking' and 'computers'
+exhaust fan in the hostel kitchen stopped,Appliances,'fan' suggests Electrical
+water heater makes a popping sound,Appliances,'water'
+induction cooktop showing E1 error,Appliances,'cooktop'
+AC remote batteries dead and no spare,Appliances,'remote'
+AC thanda hi nahi karta,Appliances,Hindi
+geyser bisi neeru kodtilla,Appliances,Kannada
+air cooler in the reading hall has no water and blows dust,Appliances,'cooler' and 'water' suggest Drinking water
+dryer takes 3 cycles to dry clothes,Appliances,'dryer'
+hot water not coming in hostel bathrooms in the morning,Appliances,no appliance named; bathroom suggests Plumbing
+fridge compressor very noisy,Appliances,'compressor'
+AC making a burning smell,Appliances,burning smell suggests Electrical
+the oven in the staff pantry is not heating,Appliances,'oven'
+AC lo nunchi neellu kaarutunnayi,Appliances,Telugu
+WASHING MACHINE NOT STARTING,Appliances,capitals
+the elevator in BSN block keeps beeping and won't move,Lifts,'beeping'
+lift door keeps reopening,Lifts,'reopening'
+"lift stopped 2 inches below the floor level, people tripping",Lifts,'tripping'
+"lift fan not working, suffocating inside",Lifts,fan suggests Electrical
+lift light keeps flickering,Lifts,light suggests Electrical
+button for 3rd floor in lift is stuck,Lifts,'button'
+"lift atka hua hai, andar log hain!!",Lifts,Hindi
+lift alli buttons work aagtilla,Lifts,Kannada
+the lift in labs block overloads with 5 people,Lifts,'overloads'
+elevator making a squeaking noise between floors,Lifts,'squeaking'
+lift emergency alarm rings by itself,Lifts,'alarm'
+lift doors don't open at ground floor,Lifts,'doors'
+LIFT NOT WORKING AGAIN,Lifts,capitals
+lift is very jerky and stops hard,Lifts,'jerky'
+"lift display blank, don't know which floor",Lifts,display suggests Classroom technology
+lift intercom dead,Lifts,'intercom'
+elevator stuck at 4th floor with doors open,Lifts,'doors open'
+the service lift near the canteen isn't working,Lifts,canteen
+lift lo fan tirugatledu,Lifts,Telugu; fan suggests Electrical
+lift goes to the wrong floor every time,Lifts,'wrong floor'
+the incline on the treadmill is stuck at max,Gym equipment,'incline'
+squat rack safety pin missing,Gym equipment,'squat rack'
+gym bench torn and foam coming out,Gym equipment,bench suggests Furniture
+dumbbells of 10 kg are missing,Gym equipment,'kg'
+the cycling machine's seat won't lock,Gym equipment,'seat' and 'lock'
+cable crossover rope attachment broken,Gym equipment,'crossover'
+treadmill emergency stop key is lost,Gym equipment,'key'
+leg extension machine cushion fell off,Gym equipment,'cushion'
+gym ka treadmill bahut awaaz karta hai,Gym equipment,Hindi
+gym alli dumbbell set kammi ide,Gym equipment,Kannada
+rowing machine chain makes a clicking noise,Gym equipment,'chain'
+skipping ropes in the gym are all broken,Gym equipment,'ropes'
+pec deck machine handle loose,Gym equipment,'pec deck'
+yoga mats torn in the gym hall,Gym equipment,'yoga mats'
+barbell rod is bent,Gym equipment,'barbell rod'
+the multi gym station pulley is stuck,Gym equipment,'station'
+TREADMILL BELT TORN,Gym equipment,capitals
+gym mirror fell and cracked,Gym equipment,'cracked' suggests Other
+cross trainer squeaks badly,Gym equipment,'cross trainer'
+gym lo cycle machine pani cheyyatledu,Gym equipment,Telugu
+lots of garbage dumped behind the mess,Other,'dumped'
+the washroom has not been cleaned since morning,Other,washroom suggests Plumbing
+monkeys entered the hostel and tore things,Other,'monkeys'
+cockroaches in the canteen kitchen,Other,'cockroaches'
+corridor ceiling plaster fell down,Other,'plaster'
+the compound wall near the gate has collapsed,Other,'compound wall'
+stray dogs chasing students near the parking,Other,'chasing'
+"window latch broken, can't close the window",Other,'latch'
+paint peeling and fungus on the wall of my room,Other,'fungus'
+kachre ka dabba bhara hua hai,Other,Hindi
+"classroom tumba dhool ide, clean maadi",Other,Kannada
+broken glass near the basketball court,Other,'basketball court'
+bird droppings all over the reading hall tables,Other,tables suggest Furniture
+termites eating the classroom door,Other,door suggests Furniture
+rain water entering the corridor through a broken window,Other,water suggests Plumbing
+notice board has fallen off the wall,Other,'fallen off'
+MOSQUITOES IN HOSTEL ROOMS,Other,capitals
+toilet paper and soap not available in the washroom,Other,washroom suggests Plumbing
+the road to the hostel has big potholes,Other,'potholes'
+chetta dabbalu nindipoyayi,Other,Telugu

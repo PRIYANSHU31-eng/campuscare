@@ -45,6 +45,10 @@ class ApiClient(serverUrl: String = DEFAULT_BASE_URL) {
     suspend fun detail(orgId: String, ticketId: String): JSONObject =
         get(mapOf("op" to "detail", "org" to orgId, "id" to ticketId))
 
+    /** Staff triage for the To do list. The server answers 403 to anyone but verifiers and administrators. */
+    suspend fun insights(orgId: String): JSONObject =
+        get(mapOf("op" to "insights", "org" to orgId))
+
     /** Payload is copied; caller-owned state is not modified. */
     suspend fun request(action: String, payload: JSONObject = JSONObject()): JSONObject {
         val body = JSONObject(payload.toString()).put("action", action)
@@ -55,13 +59,17 @@ class ApiClient(serverUrl: String = DEFAULT_BASE_URL) {
     suspend fun get(query: Map<String, String> = emptyMap()): JSONObject =
         parseJson(exchange("GET", endpoint(query)))
 
-    /** Upload JPEG bytes captured by the native camera, with a fresh location reading. */
+    /**
+     * Upload JPEG bytes captured by the native camera, with a fresh location reading. The optional photoHash is
+     * the photo's fingerprint (see PhotoFingerprint), sent in the same form field the website uses.
+     */
     suspend fun uploadPhoto(
         orgId: String,
         sessionId: String,
         locationId: String,
         position: JSONObject,
         jpeg: ByteArray,
+        photoHash: String? = null,
     ): JSONObject {
         if (jpeg.size !in 100..(5 * 1024 * 1024)) {
             throw ApiException(400, "Capture a JPEG photo smaller than 5 MB.")
@@ -79,6 +87,7 @@ class ApiClient(serverUrl: String = DEFAULT_BASE_URL) {
             field("sessionId", sessionId)
             field("locationId", locationId)
             field("position", position.toString())
+            if (PhotoFingerprint.isHash(photoHash)) field("photoHash", photoHash.orEmpty())
             line("--$boundary")
             line("Content-Disposition: form-data; name=\"photo\"; filename=\"capture.jpg\"")
             line("Content-Type: image/jpeg")
@@ -92,8 +101,8 @@ class ApiClient(serverUrl: String = DEFAULT_BASE_URL) {
     }
 
     suspend fun uploadPhoto(
-        orgId: String, sessionId: String, locationId: String, position: Position, jpeg: ByteArray,
-    ): JSONObject = uploadPhoto(orgId, sessionId, locationId, position.toJson(), jpeg)
+        orgId: String, sessionId: String, locationId: String, position: Position, jpeg: ByteArray, photoHash: String? = null,
+    ): JSONObject = uploadPhoto(orgId, sessionId, locationId, position.toJson(), jpeg, photoHash)
 
     /** Evidence stays authenticated; the UI should never use a public image URL. */
     suspend fun photo(orgId: String, ticketId: String): ByteArray {

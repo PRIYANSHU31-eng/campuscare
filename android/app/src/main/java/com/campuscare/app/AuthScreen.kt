@@ -11,7 +11,6 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -34,13 +33,15 @@ import java.net.URI
             finally { checking = false }
         }
     }
-    Scaffold(topBar = { TopAppBar(title = { Text("Sign in to CampusCare") }, navigationIcon = { IconButton(onBack) { Icon(Icons.Outlined.ArrowBack, "Back") } }, actions = { IconButton({ checkSession() }) { Icon(Icons.Outlined.Refresh, "Check sign-in") } }) }, containerColor = Color.White) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text("Sign in to CampusCare") }, navigationIcon = { IconButton(onBack) { Icon(Icons.Outlined.ArrowBack, "Back") } }, actions = { IconButton({ checkSession() }) { Icon(Icons.Outlined.Refresh, "Check sign-in") } }) }, containerColor = Paper) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (busy || checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (busy || checking) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Ink2, trackColor = Hairline)
             if (error.isNotEmpty()) Box(Modifier.padding(12.dp)) { Notice(error, true) }
             AndroidView(modifier = Modifier.weight(1f), factory = { context ->
                 WebView(context).apply {
                     web = this
+                    // Paint the console background until the dark sign-in page has loaded.
+                    setBackgroundColor(0xFF0D1013.toInt())
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
@@ -67,7 +68,7 @@ import java.net.URI
                     loadUrl(api.baseUrl + "/")
                 }
             })
-            Text("Complete BMSIT sign-in and the email code in this page, then tap Check sign-in above. Current student eligibility is verified by the server.", Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = Muted)
+            Text("Sign in with your BMSIT email and the code sent to it on this page, then tap Check sign-in above. The server checks that you are a current student or approved staff member.", Modifier.padding(14.dp), style = MaterialTheme.typography.bodySmall, color = Ink3)
         }
     }
     DisposableEffect(Unit) { onDispose { web?.stopLoading(); web?.destroy(); web = null } }
@@ -83,7 +84,7 @@ import java.net.URI
             if (error.isNotEmpty()) Notice(error, true)
             PrimaryButton("Save connection") { try { onSave(ApiClient.normaliseBaseUrl(url)) } catch (e: Exception) { error = e.message.orEmpty() } }
             TextButton({ url = DEFAULT_BASE_URL }) { Text("Use CampusCare preview") }
-            if (BuildConfig.DEBUG) Text("Developer build: local testing supports http://127.0.0.1:5173 with adb reverse, or the emulator host at 10.0.2.2. Customer servers require HTTPS.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            if (BuildConfig.DEBUG) Text("Developer build: local testing supports http://127.0.0.1:5173 with adb reverse, or the emulator host at 10.0.2.2. Customer servers require HTTPS.", color = Ink3, style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -2,6 +2,19 @@
 
 Recorded on 1 October 2026 for version `0.1.0-preview` (`com.campuscare.app`).
 
+## 0.2.0 preview (December 2026)
+
+Version `0.2.0-preview` (version code 2) restyles the app in the website's Hallmark Console design, adds the staff To do list, priority on complaint cards, reviewer triage on the complaint screen and photo fingerprints, and removes workspace creation and switching.
+
+Checked before the first CI build, without an Android SDK:
+
+- The October 0.1 sources, which compiled on GitHub, and the 0.2 sources were both type-checked with the Kotlin 2.0 compiler against typed stand-ins for the Compose, AndroidX and Android APIs the app calls. Both compiled with no errors. The stand-ins were calibrated on the 0.1 sources, and a deliberate-error run confirmed the check catches type mismatches, missing imports, unknown members and wrong parameter names.
+- The fingerprint (`grey`, `dHash`, `hamming`) and the plain-language triage text (`matchLabel`, `matchReasons`, `priorityReason`, `reporterLine`, `technicianReason`, `daysText`, `listText`) were compared with the website's own TypeScript on 1,131 generated cases: **all identical**. The To do list builder passed a fixture covering assignment, duplicate ordering, dismissed pairs, the match threshold, photo reuse, repeated problems, fix first, reporters to watch and the weekly trend.
+- In headless Chrome 153, the website's canvas fingerprint of four 1600 × 1200 JPEGs matched bilinear sampling (the method `createScaledBitmap` uses) within 1 bit of 64; area averaging differed by 11 to 28 bits.
+- `PhotoFingerprintTest` (3 tests) and the existing `AccessPolicyTest` (5 tests) passed on a desktop JVM.
+
+Still to do: the GitHub Actions build and unit tests for this version, installation on a phone, and checking the To do actions, the dark theme and the fingerprint upload against live pilot data.
+
 ## Direct email login update
 
 On 6 October 2026, the source was updated to use CampusCare email OTP login and only the CampusCare logout endpoint. The older test results and APKs below predate that change. The WebView already opens the portal root and shares its session cookies.

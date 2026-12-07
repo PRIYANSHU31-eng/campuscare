@@ -1,6 +1,5 @@
 <resources>
     <style name="Theme.CampusCare" parent="Theme.CampusCare.Base">
-        <item name="android:navigationBarColor">#FFFFFF</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>
