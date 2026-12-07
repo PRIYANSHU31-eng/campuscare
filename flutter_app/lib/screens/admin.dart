@@ -163,7 +163,7 @@ class _Head extends StatelessWidget {
               Text(title, style: Theme.of(context).textTheme.titleLarge),
             ]),
           ),
-          if (action != null) action!,
+          if (action != null) ...[const SizedBox(width: 12), action!],
         ]),
       );
 }
@@ -390,15 +390,17 @@ class _People extends StatelessWidget {
           return RefreshIndicator(
             onRefresh: () => _refresh(context, state),
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
-              _Head('People', '$active active', action: FilledButton.icon(onPressed: () => _add(context), icon: const Icon(Icons.person_add_alt), label: const Text('Add'))),
+              _Head('People', '$active active', action: FilledButton.icon(onPressed: () => _add(context), style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 16)), icon: const Icon(Icons.person_add_alt), label: const Text('Add'))),
               for (final m in people)
                 _Box(
                   child: ListTile(
                     leading: CircleAvatar(
                       backgroundColor: flag(m, 'active') ? Palette.accentSoft : Palette.sunk,
-                      child: Text(_initials(str(m, 'name', str(m, 'email'))), style: TextStyle(color: flag(m, 'active') ? Palette.accent : Palette.muted, fontWeight: FontWeight.w700)),
+                      child: str(m, 'name').isEmpty || str(m, 'name').contains('@')
+                          ? Icon(Icons.person_outline, color: flag(m, 'active') ? Palette.accent : Palette.muted)
+                          : Text(_initials(str(m, 'name')), style: TextStyle(color: flag(m, 'active') ? Palette.accent : Palette.muted, fontWeight: FontWeight.w700)),
                     ),
-                    title: Text(str(m, 'name', str(m, 'email')) + (str(m, 'id') == me ? ' (you)' : '')),
+                    title: Text((str(m, 'name').contains('@') ? 'No name yet' : str(m, 'name', 'No name yet')) + (str(m, 'id') == me ? ' (you)' : '')),
                     subtitle: Text('${roleNames[str(m, 'role')] ?? str(m, 'role')} · ${str(m, 'email')}${flag(m, 'active') ? '' : ' · no access'}', maxLines: 2),
                     trailing: flag(m, 'active') && str(m, 'id') != me
                         ? IconButton(tooltip: 'Remove access', icon: const Icon(Icons.person_off_outlined), onPressed: () => _deactivate(context, m))
@@ -604,7 +606,7 @@ class _Places extends StatelessWidget {
             onRefresh: () => _refresh(context, state),
             child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
               _Head('Places', '${buildings.length} buildings, ${state.locations.length} rooms',
-                  action: FilledButton.icon(onPressed: () => _addRoom(context, buildings), icon: const Icon(Icons.add_location_alt_outlined), label: const Text('Room'))),
+                  action: FilledButton.icon(onPressed: () => _addRoom(context, buildings), style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 16)), icon: const Icon(Icons.add_location_alt_outlined), label: const Text('Room'))),
               if (state.sites.isEmpty) const Note('No sites yet. Sites and buildings need map positions, so add them on the website.'),
               for (final site in state.sites) ...[
                 Row(children: [

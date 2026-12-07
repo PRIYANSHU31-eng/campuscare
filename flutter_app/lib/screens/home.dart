@@ -138,7 +138,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(Icons.admin_panel_settings_outlined, size: 20),
                           label: Text(s.role == 'admin' ? 'Admin' : 'Verify'),
                         ),
-                      IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
+                      IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: _displayName.isEmpty ? const Icon(Icons.person_outline, color: Palette.accent) : Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
                     ]),
                   ),
                 ),
