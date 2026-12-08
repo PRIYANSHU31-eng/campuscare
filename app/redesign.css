@@ -4,7 +4,8 @@
 
 /* ---------- Shell ---------- */
 .app-shell { display: flex; flex-direction: column; min-height: 100dvh; background: var(--color-paper); }
-.app-head { position: sticky; top: 0; z-index: var(--z-sticky-nav); background-color: var(--color-paper); border-bottom: 3px double var(--color-frame);
+/* z-index 40: above the page, below the menu, dialogs and the complaint panel, which all sit at 50. */
+.app-head { position: sticky; top: 0; z-index: 40; background-color: var(--color-paper); border-bottom: 3px double var(--color-frame);
   transition: padding .5s var(--ease-out), background-color .3s ease, border-color .3s ease; }
 .app-head-in { display: flex; align-items: center; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 14px 32px;
   transition: max-width .5s var(--ease-out), padding .5s var(--ease-out), background-color .3s ease, box-shadow .45s ease, border-radius .45s ease; }
@@ -277,7 +278,7 @@ html[data-cc-scrolled] .app-head-in { max-width: min(1256px, calc(100% - 24px));
 
 /* ---------- Campus map, updates, help and profile ---------- */
 .map-page { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
-.map-page-map { position: relative; flex: 2 1 600px; min-width: 0; padding: 16px 16px 24px; border: 1.5px solid var(--color-frame); border-radius: 20px; background: var(--color-paper-2); }
+.map-page-map { position: relative; flex: 2 1 600px; min-width: 0; overflow: hidden; padding: 16px 16px 24px; border: 1.5px solid var(--color-frame); border-radius: 20px; background: var(--color-paper-2); }
 .map-page-side { flex: 1 1 280px; min-width: 0; }
 .map-page-side h2 { margin: 0 0 8px; font-size: 22px; font-weight: 500; letter-spacing: -0.01em; }
 .map-page-side ul { margin: 0 0 16px; padding: 0; border-top: 2px solid var(--color-frame); list-style: none; }

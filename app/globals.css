@@ -105,8 +105,9 @@ button:disabled { cursor: not-allowed; }
 [data-slot=dialog-content], [data-slot=alert-dialog-content] { gap: var(--space-md); padding: var(--space-lg); border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); box-shadow: 0 24px 60px -20px oklch(30% 0.04 50 / 0.35); }
 [data-slot=dialog-title], [data-slot=alert-dialog-title] { font-size: var(--text-section); font-weight: 500; letter-spacing: var(--tracking-title); line-height: 1.2; }
 [data-slot=dialog-description], [data-slot=alert-dialog-description], [data-slot=sheet-description] { font-size: var(--text-sm); color: var(--color-ink-3); }
-[data-slot=dialog-close], [data-slot=sheet-content] > button { display: grid; place-items: center; width: var(--control-h-sm); height: var(--control-h-sm); border-radius: var(--radius-control); color: var(--color-ink-2); opacity: 1; box-shadow: none; }
-[data-slot=dialog-close]:hover, [data-slot=sheet-content] > button:hover { background: var(--color-hover); color: var(--color-ink); }
+/* The close button a sheet draws for itself. The ☰ menu (.app-menu) draws its own close button and puts full-width buttons straight inside the sheet, so it's left out. */
+[data-slot=dialog-close], [data-slot=sheet-content]:not(.app-menu) > button { display: grid; place-items: center; width: var(--control-h-sm); height: var(--control-h-sm); border-radius: var(--radius-control); color: var(--color-ink-2); opacity: 1; box-shadow: none; }
+[data-slot=dialog-close]:hover, [data-slot=sheet-content]:not(.app-menu) > button:hover { background: var(--color-hover); color: var(--color-ink); }
 [data-slot=sheet-content] { border-color: var(--color-rule-2); background: var(--color-paper); color: var(--color-ink); box-shadow: none; }
 :root [data-sonner-toaster][data-sonner-theme] { --normal-bg: var(--color-paper-2); --normal-border: var(--color-rule-2); --normal-text: var(--color-ink); --success-bg: var(--color-paper-2); --success-border: var(--color-rule-2); --success-text: var(--color-ink); --error-bg: var(--color-bad-soft); --error-border: var(--color-bad); --error-text: var(--color-ink); --border-radius: var(--radius-control); font-family: var(--font-body); }
 
