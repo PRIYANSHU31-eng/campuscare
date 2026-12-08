@@ -72,7 +72,7 @@ async function bundleRoute(entry){
 }
 const campus=await bundleRoute('app/api/campuscare/route.ts');
 const access=await bundleRoute('app/api/access/route.ts');
-const migrations=await Promise.all(['0000_flaky_talisman.sql','0001_rare_wind_dancer.sql','0002_overconfident_franklin_storm.sql'].map(file=>readFile(new URL('../drizzle/'+file,import.meta.url),'utf8')));
+const migrations=await Promise.all(['0000_flaky_talisman.sql','0001_rare_wind_dancer.sql','0002_overconfident_franklin_storm.sql','0003_member_direct_sign_in.sql'].map(file=>readFile(new URL('../drizzle/'+file,import.meta.url),'utf8')));
 const user=(email,id=email)=>({userId:id,email,displayName:'Test member',fullName:'Test member'});
 const get=query=>campus.GET(new Request('https://campus.test/api/campuscare?'+query));
 const accessGet=(op='status')=>access.GET(new Request('https://campus.test/api/access?op='+op));
@@ -267,6 +267,55 @@ test('administrators can change a member role, switch a deactivated member back 
  approve('student@bmsit.in');await signIn('student@bmsit.in');
  assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:other,role:'admin',site_scope:'*',active:true})).status,403);
  assert.equal(row('SELECT role FROM members WHERE id=?',other).role,'reporter');
+});
+test('a reporter who is not on the student list signs in only when an administrator allows it',async()=>{
+ await signIn(ADMIN);const adminCookie=cookie;
+ assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Listed only',email:'listed@bmsit.in',role:'reporter',site_scope:'*'})).status,200);
+ assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Direct reporter',email:'direct@bmsit.in',role:'reporter',site_scope:'*',direct_sign_in:true})).status,200);
+ assert.deepEqual(['listed@bmsit.in','direct@bmsit.in'].map(email=>row('SELECT direct_sign_in FROM members WHERE email=?',email).direct_sign_in),[0,1]);
+ const people=(await (await get(`op=workspace&org=${PILOT_ORG_ID}`)).json()).members;
+ assert.equal(people.find(person=>person.email==='direct@bmsit.in').direct_sign_in,1);
+ // Without that choice, a reporter who is not on the student list is still kept out, and no code is sent.
+ visitor=user('listed@bmsit.in');cookie='';const refused=await accessPost('send_code');assert.equal(refused.status,403);
+ assert.match((await refused.json()).error,/approved current-student list/);assert.equal(emails.some(sent=>sent.email==='listed@bmsit.in'),false);
+ await signIn('direct@bmsit.in');const reporterCookie=cookie;
+ assert.equal((await (await get('op=bootstrap')).json()).organisations[0].role,'reporter');
+ // Switching it off in Change access also ends a session that is already open.
+ cookie=adminCookie;const id=row('SELECT id FROM members WHERE email=?','direct@bmsit.in').id;
+ assert.equal((await post('update_member',{orgId:PILOT_ORG_ID,memberId:id,role:'reporter',site_scope:'*',active:true,direct_sign_in:false})).status,200);
+ cookie=reporterCookie;assert.equal((await get('op=bootstrap')).status,403);
+});
+test('Change access keeps the direct sign-in choice unless it is changed, and a staff role clears it',async()=>{
+ await signIn(ADMIN);
+ assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Former admin',email:'former@bmsit.in',role:'admin',site_scope:'*',direct_sign_in:true})).status,200);
+ const id=row('SELECT id FROM members WHERE email=?','former@bmsit.in').id,saved=()=>({...row('SELECT role,direct_sign_in FROM members WHERE id=?',id)});
+ const change=(role,extra={})=>post('update_member',{orgId:PILOT_ORG_ID,memberId:id,role,site_scope:'*',active:true,...extra});
+ assert.deepEqual(saved(),{role:'admin',direct_sign_in:0});
+ // Leaving the choice out, as the mobile app does, keeps whatever was saved before.
+ assert.equal((await change('reporter')).status,200);assert.deepEqual(saved(),{role:'reporter',direct_sign_in:0});
+ assert.equal((await change('reporter',{direct_sign_in:true})).status,200);assert.deepEqual(saved(),{role:'reporter',direct_sign_in:1});
+ assert.equal((await change('reporter')).status,200);assert.equal(saved().direct_sign_in,1);
+ assert.equal((await change('technician')).status,200);assert.deepEqual(saved(),{role:'technician',direct_sign_in:0});
+ assert.equal((await change('reporter')).status,200);assert.deepEqual(saved(),{role:'reporter',direct_sign_in:0});
+ assert.equal((await change('reporter',{direct_sign_in:'yes'})).status,400);assert.equal(saved().direct_sign_in,0);
+});
+test('an inactive student record still keeps out a reporter the administrator let in directly',async()=>{
+ await signIn(ADMIN);
+ assert.equal((await post('invite_member',{orgId:PILOT_ORG_ID,name:'Graduate',email:'graduate@bmsit.in',role:'reporter',site_scope:'*',direct_sign_in:true})).status,200);
+ approve('graduate@bmsit.in',{status:'graduated'});
+ visitor=user('graduate@bmsit.in');cookie='';const refused=await accessPost('send_code');assert.equal(refused.status,403);
+ assert.match((await refused.json()).error,/Student access has ended/);assert.equal(emails.some(sent=>sent.email==='graduate@bmsit.in'),false);
+});
+test('only administrators can check where an email stands on the student list',async()=>{
+ const check=email=>access.GET(new Request('https://campus.test/api/access?op=student_status&email='+encodeURIComponent(email)));
+ assert.equal((await check('student@bmsit.in')).status,401);
+ approve('student@bmsit.in');await signIn('student@bmsit.in');assert.equal((await check('student@bmsit.in')).status,403);
+ await signIn(ADMIN);
+ const status=async email=>(await (await check(email)).json()).status;
+ assert.equal(await status('student@bmsit.in'),'active');assert.equal(await status(' STUDENT@BMSIT.IN '),'active');
+ assert.equal(await status('unlisted@bmsit.in'),'none');
+ database.prepare('UPDATE cohorts SET active=0').run();assert.equal(await status('student@bmsit.in'),'inactive');
+ for(const email of ['outside@gmail.com','not-an-email',''])assert.equal((await check(email)).status,400);
 });
 test('only designated administrator can claim setup access, and must first verify OTP',async()=>{
  visitor=user(ADMIN);assert.equal((await accessPost('save_cohort',{name:'Self-approved'})).status,401);assert.equal((await post('initialise')).status,401);await signIn(ADMIN,'admin-id');assert.equal(row('SELECT role FROM members WHERE user_id=?','admin-id').role,'admin');

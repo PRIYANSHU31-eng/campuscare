@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {authenticatedIdentity,membership,admin,all,one,stmt,uid,mutateRequest,safeError,HttpError} from '@/lib/server';
 import {PILOT_ORG_ID,isPilotEmail,normaliseEmail} from '@/lib/pilot';
-import {assertEligibility,loginIdentity,getVerifiedIdentity,mailConfigured,sendVerificationCode,verifyCode,clearVerification} from '@/lib/access';
+import {assertEligibility,loginIdentity,getVerifiedIdentity,mailConfigured,sendVerificationCode,verifyCode,clearVerification,studentListStatus} from '@/lib/access';
 import {ROSTER_CHUNK_ROWS,checkRoster,isRosterCells,planRoster} from '@/lib/roster';
 import type {RosterCohort,RosterRecord} from '@/lib/roster';
 export const dynamic='force-dynamic';
@@ -16,6 +16,14 @@ export async function GET(request:Request){try{
   const needle='%'+input.search.replace(/[\\%_]/g,'\\$&')+'%',filter="s.org_id=? AND (s.name LIKE ? ESCAPE '\\' OR s.email LIKE ? ESCAPE '\\' OR s.usn LIKE ? ESCAPE '\\')",values=[PILOT_ORG_ID,needle,needle,needle];
   const count=await one<{total:number}>('SELECT COUNT(*) total FROM student_records s WHERE '+filter,...values),total=count?.total??0,pageSize=100,totalPages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(input.page,totalPages);
   return json({cohorts:await all('SELECT * FROM cohorts WHERE org_id=? ORDER BY admission_year DESC',PILOT_ORG_ID),students:await all('SELECT s.*,c.name cohort_name FROM student_records s JOIN cohorts c ON c.id=s.cohort_id AND c.org_id=s.org_id WHERE '+filter+' ORDER BY s.name,s.id LIMIT ? OFFSET ?',...values,pageSize,(page-1)*pageSize),pagination:{page,pageSize,total,totalPages}});
+ }
+ if(op==='student_status'){
+  // Approve member and Change access ask this before saving a reporter, so the administrator can decide what happens
+  // when the person is not on the student list.
+  const {member}=await membership(PILOT_ORG_ID);admin(member);
+  const email=z.string().trim().email().max(200).safeParse(params.get('email')??'');
+  if(!email.success||!isPilotEmail(email.data))throw new HttpError(400,'Use an official @bmsit.in or @bmsit.ac.in email.');
+  return json({status:await studentListStatus(email.data)});
  }
  throw new HttpError(404,'Unknown request.');
  }catch(error){return safeError(error);}}

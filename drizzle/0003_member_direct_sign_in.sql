@@ -1,0 +1,1 @@
+ALTER TABLE `members` ADD `direct_sign_in` integer DEFAULT 0 NOT NULL;

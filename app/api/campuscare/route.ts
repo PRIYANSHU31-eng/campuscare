@@ -43,7 +43,7 @@ export async function GET(request:Request){try{
   // Scores use the full record; only the score, its band and photo availability leave the server here.
   const analysis=await analyseWorkspace(orgId,org,rows,buildings,[]);
   const tickets=rows.map(t=>{const r=redact(t,user,member),a=analysis.tickets[t.id];return {...r,priority_score:a.priority.score,priority_band:a.priority.band,has_photo:!!r.can_view_evidence&&a.hasPhoto};});
-  const members=member.role==='admin'?await all<Member>('SELECT id,org_id,name,email,role,site_scope,active,user_id FROM members WHERE org_id=? ORDER BY name',orgId):[];
+  const members=member.role==='admin'?await all<Member>('SELECT id,org_id,name,email,role,site_scope,active,user_id,direct_sign_in FROM members WHERE org_id=? ORDER BY name',orgId):[];
   const notifications=await all<Notification>('SELECT * FROM notifications WHERE org_id=? AND user_id=? ORDER BY created_at DESC LIMIT 30',orgId,user.userId);
   const following=(await all<{complaint_id:string}>('SELECT complaint_id FROM followers WHERE org_id=? AND user_id=?',orgId,user.userId)).map(f=>f.complaint_id);
   return json({sites,buildings,locations,tickets,members,member,notifications,following,categories,accessIdentity:{id:user.userId,email:normaliseEmail(user.email)}});
@@ -106,9 +106,10 @@ export async function POST(request:Request){try{
   admin(member);const d=parse(z.object({buildingId:id,floor:text,name:text,private:z.boolean()}),data);const b=await one<{id:string}>('SELECT id FROM buildings WHERE org_id=? AND id=?',orgId,d.buildingId);if(!b)throw new HttpError(400,'Invalid building.');await insert('locations',{id:uid(),org_id:orgId,building_id:d.buildingId,floor:d.floor,name:d.name,private:d.private?1:0}).run();return json({ok:true});
  }
  if(action==='invite_member'){
-  admin(member);const d=parse(z.object({name:text,email:z.string().email().max(200),role:z.enum(['admin','verifier','technician','reporter']),site_scope:text}),data);if(d.site_scope!=='*')for(const siteId of d.site_scope.split(','))await siteFor(orgId,siteId,member);
+  admin(member);const d=parse(z.object({name:text,email:z.string().email().max(200),role:z.enum(['admin','verifier','technician','reporter']),site_scope:text,direct_sign_in:z.boolean().optional()}),data);if(d.site_scope!=='*')for(const siteId of d.site_scope.split(','))await siteFor(orgId,siteId,member);
   if(!isPilotEmail(d.email))throw new HttpError(400,PILOT_ACCESS_MESSAGE);
-  if(await one('SELECT id FROM members WHERE org_id=? AND email=?',orgId,d.email.toLowerCase()))throw new HttpError(409,'This email is already in the workspace.');await insert('members',{id:uid(),org_id:orgId,email:d.email.toLowerCase(),name:d.name,role:d.role,site_scope:d.site_scope}).run();return json({ok:true});
+  // direct_sign_in lets a reporter who is not on the student list sign in; it means nothing for staff roles.
+  if(await one('SELECT id FROM members WHERE org_id=? AND email=?',orgId,d.email.toLowerCase()))throw new HttpError(409,'This email is already in the workspace.');await insert('members',{id:uid(),org_id:orgId,email:d.email.toLowerCase(),name:d.name,role:d.role,site_scope:d.site_scope,direct_sign_in:d.role==='reporter'&&d.direct_sign_in?1:0}).run();return json({ok:true});
  }
  if(action==='deactivate_member'){
   admin(member);const memberId=parse(id,data.memberId),m=await one<Member>('SELECT * FROM members WHERE org_id=? AND id=?',orgId,memberId);if(!m||m.id===member.id)throw new HttpError(400,'You cannot deactivate your own membership.');await stmt('UPDATE members SET active=0 WHERE id=? AND org_id=?',m.id,orgId).run();return json({ok:true});
@@ -116,11 +117,14 @@ export async function POST(request:Request){try{
  if(action==='update_member'){
   // Administrators can change another member's role and site access, or switch a deactivated member back on.
   // Your own membership is excluded so an administrator can never lock themselves out.
-  admin(member);const d=parse(z.object({memberId:id,role:z.enum(['admin','verifier','technician','reporter']),site_scope:text,active:z.boolean()}),data);
+  admin(member);const d=parse(z.object({memberId:id,role:z.enum(['admin','verifier','technician','reporter']),site_scope:text,active:z.boolean(),direct_sign_in:z.boolean().optional()}),data);
   const m=await one<Member>('SELECT * FROM members WHERE org_id=? AND id=?',orgId,d.memberId);if(!m)throw new HttpError(404,'Member not found.');
   if(m.id===member.id)throw new HttpError(400,'You cannot change your own role or access. Ask another administrator.');
   if(d.site_scope!=='*')for(const siteId of d.site_scope.split(','))await siteFor(orgId,siteId,member);
-  await stmt('UPDATE members SET role=?,site_scope=?,active=? WHERE id=? AND org_id=?',d.role,d.site_scope,d.active?1:0,m.id,orgId).run();return json({ok:true});
+  // Leaving direct_sign_in out (as the mobile app does) keeps the current choice. Moving to a staff role clears it,
+  // so a later move back to reporter has to be decided again.
+  const directSignIn=d.role!=='reporter'?0:d.direct_sign_in===undefined?(m.direct_sign_in?1:0):d.direct_sign_in?1:0;
+  await stmt('UPDATE members SET role=?,site_scope=?,active=?,direct_sign_in=? WHERE id=? AND org_id=?',d.role,d.site_scope,d.active?1:0,directSignIn,m.id,orgId).run();return json({ok:true});
  }
  if(action==='start_report'){
   const d=parse(z.object({siteId:id,position}),data);const candidates=await check(orgId,member,d.siteId,d.position);if(!candidates.length)throw new HttpError(422,'No mapped building or zone matches this reading. Ask your administrator to check the site map.');const now=Date.now();const recent=await one<{n:number}>('SELECT COUNT(*) n FROM report_sessions WHERE user_id=? AND org_id=? AND created_at>?',user.userId,orgId,now-3600000);if((recent?.n??0)>=30)throw new HttpError(429,'Too many reporting attempts. Please try again later.');const sessionId=uid();await insert('report_sessions',{id:sessionId,org_id:orgId,user_id:user.userId,site_id:d.siteId,created_at:now,expires_at:now+15*60000}).run();return json({sessionId,candidates,accuracy:d.position.accuracy});
