@@ -13,6 +13,9 @@ const eslintConfig = defineConfig([
     "build/**",
     "**/dist/**",
     "next-env.d.ts",
+    // Generated Android and Flutter build output (reports, intermediates); Git ignores it too.
+    "android/**/build/**",
+    "flutter_app/**/build/**",
   ]),
   {
     files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],
