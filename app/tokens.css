@@ -20,36 +20,36 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  /* BMSIT campus: clean white pages, the college's blue for wayfinding and its red for the one
-     action that matters. Plain hex values, easy to compare with bmsit.ac.in. */
-  --color-paper: #f4f7fb;
-  --color-paper-2: #ffffff;
-  --color-paper-3: #edf1f7;
-  --color-hover: #e7edf6;
-  --color-ink: #231f20;
-  --color-ink-2: #3d4350;
-  --color-ink-3: #5d6574;
-  --color-rule: #e2e8f0;
-  --color-rule-2: #cbd5e1;
-  --color-edge: #8b95a5;
-  /* BMS red, deepened a little so white text on it stays readable. */
-  --color-signal: #d12f2f;
+  /* CampusCare's light theme, from the design canvas: warm paper, near-black ink with ink rules, the logo's
+     blue for every action and its amber for the one thing that needs a person. Plain hex values. */
+  --color-paper: #f3f0ea;
+  --color-paper-2: #fcfbf8;
+  --color-paper-3: #ece7df;
+  --color-hover: #e8e2d6;
+  --color-ink: #15171c;
+  --color-ink-2: #474c55;
+  --color-ink-3: #5f646d;
+  --color-rule: #ddd6cb;
+  --color-rule-2: #cfc7ba;
+  --color-edge: #8e8576;
+  /* The logo's blue carries the primary action; white text on it passes 4.5:1. */
+  --color-signal: #1550f0;
   --color-signal-ink: #ffffff;
-  --color-signal-soft: #fdecec;
-  /* BMS blue */
-  --color-cool: #2f67a8;
-  --color-cool-soft: #e8f0fa;
-  --color-bms-blue: #3a74b8;
-  --color-bms-blue-deep: #1f4f8c;
-  --color-bms-red: #ff3b3b;
-  --color-ok: #1e7a4c;
-  --color-ok-soft: #e4f4ea;
-  --color-bad: #c62828;
-  --color-bad-soft: #fdeaea;
-  --color-error: #c62828;
-  --color-success: #1e7a4c;
-  --color-focus: #3a74b8;
-  --color-scrim: rgb(20 30 50 / 0.45);
+  --color-signal-soft: #e1e8fd;
+  /* Instrument blue for readings, times and ids. */
+  --color-cool: #1d4b6e;
+  --color-cool-soft: #e2ecf4;
+  --color-bms-blue: #1550f0;
+  --color-bms-blue-deep: #1a3c9e;
+  --color-bms-red: #c2410c;
+  --color-ok: #1b6034;
+  --color-ok-soft: #dcf0e2;
+  --color-bad: #972818;
+  --color-bad-soft: #fadfda;
+  --color-error: #972818;
+  --color-success: #1b6034;
+  --color-focus: #1550f0;
+  --color-scrim: rgb(14 23 48 / 0.55);
   --color-category-0: #8a8f98;
   --color-category-1: #3a74b8;
   --color-category-2: #e07a2e;
@@ -60,14 +60,14 @@
   --color-category-7: #6d5bc4;
   --color-category-8: #d12f2f;
   --color-status-good: var(--color-ok);
-  --color-status-warning: #b7791f;
+  --color-status-warning: #8a5a00;
   --color-status-serious: #dd6b20;
   --color-status-critical: var(--color-bad);
   --color-status-active: var(--color-cool);
   --color-status-idle: var(--color-ink-3);
   --color-status-void: #a0a8b5;
-  --color-chart-grid: #e8edf3;
-  --color-chart-axis: #c3ccd8;
+  --color-chart-grid: #e6e0d6;
+  --color-chart-axis: #cfc7ba;
   --color-on-fill: #ffffff;
   /* Rohit's faces in both themes, so switching light and dark never changes the size of the text. */
   --font-display: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
@@ -77,7 +77,7 @@
   --radius-control: 10px;
   --radius-chip: 999px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(31 79 140 / 0.06), 0 12px 32px -16px rgb(31 79 140 / 0.22);
+  --shadow-card: 0 1px 2px rgb(21 23 28 / 0.05), 0 18px 36px -24px rgb(21 23 28 / 0.35);
   --tracking-display: -0.03em;
   --tracking-title: -0.015em;
 }
@@ -91,7 +91,24 @@
   --color-nav-mark: var(--color-bms-blue);
   /* The organisation's saved colour (Settings, Accent colour) is written here at runtime
      (app/campuscare.tsx). It marks the organisation's name; amber keeps the actions. */
-  --color-org: #3a74b8;
+  --color-org: #1550f0;
+  /* The design canvas's extras: ink frames and rules, the logo's amber, the navy of the menu and the
+     emergency strip, the dark card ("inverse"), and the campus map's contour, hatch and boundary lines. */
+  --color-frame: #15171c;
+  --color-amber: #f7b83d;
+  --color-amber-ink: #121a2b;
+  --color-navy: #121a2b;
+  --color-navy-ink: #ffffff;
+  --color-navy-2: #c9d3ea;
+  --color-inverse: #15171c;
+  --color-inverse-ink: #ffffff;
+  --color-inverse-2: #c9ccd2;
+  --color-inverse-rule: #34373e;
+  --color-contour: #dcd2c4;
+  --color-hatch: #8e8576;
+  --color-ring: #4f73e3;
+  --color-grid-line: rgb(21 23 28 / 0.06);
+  --color-alert: #c2410c;
   --space-3xs: 2px;
   --space-2xs: 4px;
   --space-xs: 8px;
@@ -258,4 +275,19 @@
   --color-nav-mark: var(--color-signal);
   --display-weight: 500;
   --radius: 10px;
+  --color-frame: var(--color-edge);
+  --color-amber: oklch(82% 0.15 80);
+  --color-amber-ink: oklch(18% 0.04 75);
+  --color-navy: oklch(13.5% 0.007 250);
+  --color-navy-ink: oklch(95% 0.005 250);
+  --color-navy-2: oklch(74% 0.01 250);
+  --color-inverse: oklch(27% 0.012 250);
+  --color-inverse-ink: oklch(95% 0.005 250);
+  --color-inverse-2: oklch(76% 0.01 250);
+  --color-inverse-rule: oklch(38% 0.012 250);
+  --color-contour: oklch(25% 0.008 250);
+  --color-hatch: oklch(50% 0.01 250);
+  --color-ring: oklch(63% 0.16 254);
+  --color-grid-line: rgb(255 255 255 / 0.05);
+  --color-alert: oklch(62% 0.19 38);
 }

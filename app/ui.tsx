@@ -28,8 +28,28 @@ export type Position = {latitude:number;longitude:number;accuracy:number;timesta
 export function getPosition():Promise<Position>{return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error('Location access is not supported by this browser.'));navigator.geolocation.getCurrentPosition(p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,timestamp:p.timestamp}),e=>reject(new Error(e.code===1?'Location permission was denied. Enable it in your browser’s site settings and retry.':e.code===3?'Location check timed out. Move to a clearer area and retry.':'Your location is unavailable. Check your device location settings and retry.')),{enableHighAccuracy:true,maximumAge:0,timeout:18000});});}
 export function ago(n:number){const h=Math.max(0,Math.floor((Date.now()-n)/3600000));return h<1?'Just now':h<24?`${h}h ago`:`${Math.floor(h/24)}d ago`;}
 export function initials(n:string){return (n||'U').split(/[ @.]/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();}
-/* The CampusCare mark: a campus building in BMS blue, with a red tick for a fixed issue. Screen readers hear the name. */
-export function BrandMark({size=36}:{size?:number}){return <span className="brand" role="img" aria-label="CampusCare" title="CampusCare"><svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="cc-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3A74B8"/><stop offset="1" stopColor="#1F4F8C"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="url(#cc-tile)"/><path d="M9 17 20 10l11 7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/><path d="M12 18v11M17 18v11M23 18v11M28 18v11M10 30h20" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round"/><circle cx="31" cy="30" r="6.5" fill="#E03A3A" stroke="#1F4F8C" strokeWidth="2"/><path d="m28.3 30.1 1.9 1.9 3.5-3.6" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span>;}
+/* The CampusCare logo: a house, a campus tower, a person and a screwdriver on a tile, with the name and REPORT · VERIFY · FIXED
+   beside it when `wordmark` is set. `size` is the mark's height, in pixels or any CSS length; the colours follow the light or
+   dark theme (.brand in globals.css). Screen readers hear the name. */
+export function BrandMark({size=36,wordmark=false}:{size?:number|string;wordmark?:boolean}){
+ const px=typeof size==='number'?size:undefined;
+ return <span className="brand" role="img" aria-label="CampusCare" title="CampusCare" style={{['--brand-h' as string]:px?`${px}px`:size}}>
+  <svg viewBox="-3 -3 100 76" width={px&&Math.round(px*100/76)} height={px} aria-hidden="true">
+   <rect className="brand-tile" x="-3" y="-3" width="100" height="76" rx="14"/>
+   <path className="brand-roof" d="M6 44 L17 34 L28 44 Z"/>
+   <path className="brand-blue" d="M8 44 H26 V60 H8 Z M14.5 50 H19.5 V60 H14.5 Z" fillRule="evenodd"/>
+   <path className="brand-ink" d="M30 10 H48 V60 H30 Z M34 15 H38 V20 H34 Z M40 15 H44 V20 H40 Z M34 24 H38 V29 H34 Z M40 24 H44 V29 H40 Z M34 33 H38 V38 H34 Z M40 33 H44 V38 H40 Z M34 42 H38 V47 H34 Z M40 42 H44 V47 H40 Z" fillRule="evenodd"/>
+   <circle className="brand-blue" cx="60" cy="38.5" r="5.5"/>
+   <path className="brand-blue" d="M52 60 V53 A7 7 0 0 1 59 46 H61 A7 7 0 0 1 68 53 V60 Z"/>
+   <path className="brand-ink" d="M76 6 H80 L79.25 12.5 H76.75 Z"/>
+   <rect className="brand-ink" x="76.75" y="12" width="2.5" height="26"/>
+   <rect className="brand-ink" x="74.5" y="37" width="7" height="6" rx="1"/>
+   <rect className="brand-amber" x="72" y="42" width="12" height="18" rx="2"/>
+   <rect className="brand-ink" x="6" y="60" width="82" height="4"/>
+  </svg>
+  {wordmark&&<span className="brand-words" aria-hidden="true"><span className="brand-name">Campus<span>Care</span></span><span className="brand-tagline"><span className="brand-word">Report</span><span className="brand-dot"/><span className="brand-word">Verify</span><span className="brand-dot"/><span className="brand-word">Fixed</span></span></span>}
+ </span>;
+}
 
 function watchTheme(onChange:()=>void){const watcher=new MutationObserver(onChange);watcher.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});return()=>watcher.disconnect();}
 /* Switches between the light CampusCare theme and Rohit's original dark Console theme, and remembers the choice on this device. */

@@ -172,8 +172,21 @@ button:disabled { cursor: not-allowed; }
 [data-slot=sidebar-menu-button]:active { background: var(--color-paper-2); color: var(--color-ink-2); }
 [data-slot=sidebar-menu-button][data-active=true] { background: var(--color-paper); box-shadow: inset 3px 0 0 var(--color-nav-mark); color: var(--color-ink); font-weight: 500; }
 [data-slot=sidebar-menu-button]:focus-visible { outline-offset: -2px; }
-.brand { display: inline-flex; align-items: center; line-height: 0; }
-.brand svg { display: block; }
+/* The CampusCare logo (BrandMark in ui.tsx). --brand-h is the mark's height; the name, tagline and gaps scale with it. */
+.brand { --brand-h: 36px; --logo-tile: #e6ecff; --logo-roof: #7c95f9; --logo-blue: #1550f0; --logo-ink: #121a2b; --logo-care: #1550f0; --logo-tagline: #4a5363; --logo-amber: #f7b83d; display: inline-flex; align-items: center; gap: calc(var(--brand-h) * 0.25); line-height: 0; }
+:root[data-theme="dark"] .brand { --logo-tile: #1b2433; --logo-roof: #a9bcff; --logo-blue: #4f7bff; --logo-ink: #eceff2; --logo-care: #a9bcff; --logo-tagline: #a9b3c4; }
+.brand svg { display: block; flex: none; width: calc(var(--brand-h) * 100 / 76); height: var(--brand-h); }
+.brand-tile { fill: var(--logo-tile); }
+.brand-roof { fill: var(--logo-roof); }
+.brand-blue { fill: var(--logo-blue); }
+.brand-ink { fill: var(--logo-ink); }
+.brand-amber { fill: var(--logo-amber); }
+.brand-words { display: flex; flex-direction: column; gap: calc(var(--brand-h) * 5 / 48); font-family: "Red Hat Display", var(--font-display); line-height: 1; }
+.brand-name { font-size: calc(var(--brand-h) * 28 / 48); line-height: 0.9; font-weight: 900; letter-spacing: -0.025em; white-space: nowrap; color: var(--logo-ink); }
+.brand-name span { color: var(--logo-care); }
+.brand-tagline { display: flex; justify-content: space-between; align-items: center; font-size: calc(var(--brand-h) * 9.5 / 48); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--logo-tagline); }
+.brand-word { margin-right: -0.2em; }
+.brand-dot { width: calc(var(--brand-h) / 16); height: calc(var(--brand-h) / 16); background: var(--logo-amber); }
 .workspace-preview { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: var(--space-xs); margin-top: var(--space-sm); }
 .workspace-preview::before { content: ""; grid-row: 1; width: var(--space-xs); height: var(--space-xs); border-radius: var(--space-3xs); background: var(--color-org); }
 .workspace-preview strong { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
@@ -236,4 +249,3 @@ button:disabled { cursor: not-allowed; }
 :root[data-theme="dark"] :is([data-slot=dialog-content], [data-slot=alert-dialog-content]) { box-shadow: none; }
 :root[data-theme="dark"] .signin-page { background: var(--color-paper); }
 :root[data-theme="dark"] .bmsit-information { box-shadow: none; }
-:root[data-theme="dark"] .signin-top-text strong { color: var(--color-ink); }

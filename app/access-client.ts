@@ -40,6 +40,18 @@ export async function accessStatus(): Promise<AccessStatus> {
  return result as AccessStatus;
 }
 
+export type StudentListStatus = 'active' | 'inactive' | 'none';
+
+/** Administrators only: whether this email's student record lets them sign in ('active'), keeps them out ('inactive'), or does not exist ('none'). */
+export async function studentListStatus(email: string): Promise<StudentListStatus> {
+ const response = await fetch('/api/access?op=student_status&email=' + encodeURIComponent(email), {cache: 'no-store'});
+ const result = await response.json() as Record<string, unknown>;
+ if (!response.ok) {
+  throw new AccessRequestError(typeof result.error === 'string' ? result.error : 'The student list could not be checked.', response.status);
+ }
+ return result.status as StudentListStatus;
+}
+
 export async function signOut(): Promise<void> {
  await accessAction('logout');
  // A full reload clears any workspace state that may still be held in the client tree.

@@ -139,14 +139,18 @@
 .campus-ticker span span { padding: var(--space-xs) var(--space-lg); border-right: 2px solid var(--color-bms-red); line-height: 1; }
 .campus-ticker span span:nth-child(odd) { border-right-color: var(--color-bms-blue); }
 @keyframes ticker { to { transform: translateX(-50%); } }
-.signin-shell { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; gap: var(--space-lg) var(--space-2xl); width: 100%; max-width: var(--container); margin-inline: auto; padding: var(--space-lg) var(--gutter); }
+.signin-shell { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr auto; gap: var(--space-lg) var(--space-2xl); width: 100%; padding: 0 var(--gutter); }
+/* The sign-in page spans the whole window: the logo, theme switch and footer sit at the screen edges, and the rules under the header and above the footer run edge to edge (a border image drawn past the box, which never scrolls) */
 .signin-top, .signin-foot { grid-column: 1 / -1; }
-.signin-top { display: flex; align-items: center; gap: var(--space-sm); padding-bottom: var(--space-md); border-bottom: 1px solid var(--color-rule); }
+.signin-top { display: flex; align-items: center; gap: var(--space-sm); padding-block: var(--space-md); border-bottom: 1px solid var(--color-rule); border-image: linear-gradient(var(--color-rule) 0 0) 0 0 1 / 0 0 1px / 0 100vw; }
 .signin-top .theme-toggle { margin-left: auto; }
-.signin-top-text { display: grid; line-height: 1.2; padding-left: var(--space-sm); border-left: 2px solid var(--color-bms-red); }
-.signin-top-text strong { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 700; letter-spacing: 0.04em; color: var(--color-bms-blue-deep); }
-.signin-top-text span { font-size: var(--text-xs); color: var(--color-ink-3); }
-.signin-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); font-size: var(--text-sm); color: var(--color-ink-3); }
+/* On a narrow phone the logo keeps its room and the theme switch shows only its icon (its name stays for screen readers) */
+@media (max-width: 24rem) { .signin-top .theme-toggle.with-label > span { display: none; } }
+.signin-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-md); padding-block: var(--space-md); border-top: 1px solid var(--color-rule); border-image: linear-gradient(var(--color-rule) 0 0) 1 0 0 / 1px 0 0 / 0 100vw; font-size: var(--text-md); color: var(--color-ink-3); }
+/* On big, tall screens the whole sign-in page is drawn larger so it fills the window; each step still fits without scrolling */
+@media (min-width: 1800px) and (min-height: 1150px) { .campus-ticker, .signin-shell { zoom: 1.2; } }
+@media (min-width: 2200px) and (min-height: 1280px) { .campus-ticker, .signin-shell { zoom: 1.35; } }
+@media (min-width: 3000px) and (min-height: 1660px) { .campus-ticker, .signin-shell { zoom: 1.75; } }
 .signin-main { display: grid; align-self: center; gap: var(--space-md); max-width: 31rem; }
 .signin-main h1 { max-width: 15ch; font-size: var(--text-front); font-weight: 500; line-height: 1.08; color: var(--color-ink); }
 .signin-main .lead { font-size: var(--text-lg); color: var(--color-ink-2); }

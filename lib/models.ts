@@ -21,6 +21,8 @@ export interface Member {
   role: OrganisationRole;
   site_scope: string;
   active: number;
+  /** 1 when an administrator let this reporter sign in without being on the student list. */
+  direct_sign_in?: number;
 }
 
 export interface Site {
@@ -141,6 +143,7 @@ export interface AdminDialogRecord {
   role?: string;
   site_scope?: string;
   active?: number;
+  direct_sign_in?: number;
 }
 
 export interface AccessCohort {

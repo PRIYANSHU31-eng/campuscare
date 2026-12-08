@@ -87,7 +87,7 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
  return <main className="signin-page">
  <div className="campus-ticker" aria-hidden="true"><div>{[0, 1].map(copy => <span key={copy}>{tickerLines.map(line => <span key={line}>{line}</span>)}</span>)}</div></div>
  <div className="signin-shell">
-  <header className="signin-top"><BrandMark size={44}/><div className="signin-top-text"><strong>CampusCare</strong><span>Facility help desk</span></div><ThemeToggle label/></header>
+  <header className="signin-top"><BrandMark size="clamp(36px, 11vw, 56px)" wordmark/><ThemeToggle label/></header>
   <section className="signin-main">
    <p className="eyebrow">For campuses &amp; workplaces</p>
    <h1>{challenge ? <>We sent you<br/>a code</> : <>Spotted something<br/>broken on campus?</>}</h1>

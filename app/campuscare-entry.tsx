@@ -8,7 +8,7 @@ import {accessStatus, type AccessStatus} from './access-client';
 const CampusCare = lazy(() => import('./campuscare'));
 
 function WorkspaceLoading() {
- return <main className="loading-page"><BrandMark/><h2>Opening your workspace</h2><Busy/></main>;
+ return <main className="loading-page"><BrandMark size={44} wordmark/><h2>Opening your workspace</h2><Busy/></main>;
 }
 
 export default function CampusCareEntry() {

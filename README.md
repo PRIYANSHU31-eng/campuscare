@@ -14,7 +14,7 @@ The native Android client is in [`android/`](android/README.md). It uses Kotlin 
 - Email OTP verification for exact `@bmsit.in` and `@bmsit.ac.in` accounts, with rate limits and single-use expiring codes.
 - Admin-approved student records and active batches with access start/end dates; graduated, suspended, withdrawn and unlisted students are denied.
 - Roster import from a CSV file or rows pasted from a spreadsheet. Every row is checked first; the server then saves the file in 500-row chunks, each whole or not at all. Existing students keep their status unless the file sets it.
-- Reporter enrollment only after both current-student approval and email verification. Explicitly approved staff roles also require OTP.
+- Reporter enrollment only after both current-student approval and email verification. Explicitly approved staff roles also require OTP. An administrator can also let a named reporter who is not on the student list sign in, by choosing so in the popup that **Approve member** and **Change access** show; that reporter still needs OTP, and an inactive student record still blocks them.
 - Server rejection of other domains, legacy organisations, demo seeding and new organisation creation.
 - Remote login and complaint tracking; location checks apply only to new reports.
 - Admin-configured circular site and building boundaries, with floor and room selection.
