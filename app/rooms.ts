@@ -33,6 +33,11 @@ export function takeRoomFromLink():void{
  url.searchParams.delete('room');
  window.history.replaceState(null,'',url.pathname+url.search+url.hash);
 }
+/** The scanned room, still waiting for sign-in (left in place for pendingRoom to take). */
+export function peekRoom():RoomTour|null{
+ const id=sessionStorage.getItem(ROOM_KEY);
+ return ROOM_TOURS.find(r=>r.id===id)??null;
+}
 export function pendingRoom():RoomTour|null{
  const id=sessionStorage.getItem(ROOM_KEY);
  if(id)sessionStorage.removeItem(ROOM_KEY);

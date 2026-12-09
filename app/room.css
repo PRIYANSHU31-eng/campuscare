@@ -22,3 +22,6 @@
 .sphere-controls button:hover { background: var(--color-hover); }
 .sphere-controls a { display: inline-flex; align-items: center; gap: 6px; color: var(--color-signal); font-weight: 500; }
 .sphere-controls .num { min-width: 3.5ch; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Says which room a door QR code was scanned for (sign-in page and report form). */
+.room-notice { border-left: 4px solid #1550f0; }

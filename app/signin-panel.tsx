@@ -1,5 +1,6 @@
 'use client';
 
+import type {RoomTour} from './rooms';
 import {useEffect, useState, type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
 import {Zap, Droplets, Armchair, Projector, GlassWater, Refrigerator, ArrowUpDown, Dumbbell, Wrench} from 'lucide-react';
@@ -10,6 +11,7 @@ import BmsitInformation from './bmsit-information';
 
 type AccessChallenge = {challengeId: string; email: string; expiresAt: number; resendAt: number};
 type VerificationPanelProps = {
+ room?: RoomTour | null;
  status?: AccessStatus;
  onVerified?: () => unknown;
  onCodeSent?: () => void;
@@ -26,7 +28,7 @@ const tickerLines = [
  'Report it in a minute', 'Follow the repair until it is fixed',
 ];
 
-export default function VerificationPanel({status = {}, onVerified = () => {}, onCodeSent, initialError = ''}: VerificationPanelProps) {
+export default function VerificationPanel({room = null, status = {}, onVerified = () => {}, onCodeSent, initialError = ''}: VerificationPanelProps) {
  const [email, setEmail] = useState('');
  const [challenge, setChallenge] = useState<AccessChallenge | null>(null);
  const [code, setCode] = useState('');
@@ -92,6 +94,7 @@ export default function VerificationPanel({status = {}, onVerified = () => {}, o
    <p className="eyebrow">For campuses &amp; workplaces</p>
    <h1>{challenge ? <>We sent you<br/>a code</> : <>Spotted something<br/>broken on campus?</>}</h1>
    <p className="lead">{challenge ? <>Enter the six-digit code sent to <strong>{challenge.email}</strong>. It works for 5 minutes.</> : <>Sign in with your college or work email, report it in a minute, and see when it gets fixed.</>}</p>
+   {room && <div className="notice room-notice" role="status"><strong>You scanned the QR code for {room.name}</strong><br/>{room.place}. Sign in and the report form opens for this room.</div>}
    {status.configured === false && <div role="alert" className="error-box">Sign-in emails are not set up yet, so nobody can log in right now. Please check with the CampusCare admin.</div>}
    {(error || (!hideInitialError && initialError)) && <div role="alert" className="error-box">{error || initialError}</div>}
    {!challenge && <form onSubmit={send}>

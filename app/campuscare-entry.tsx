@@ -4,7 +4,7 @@ import {lazy, Suspense, useEffect, useState} from 'react';
 import {Busy, BrandMark} from './ui';
 import VerificationPanel from './signin-panel';
 import {accessStatus, type AccessStatus} from './access-client';
-import {takeRoomFromLink} from './rooms';
+import {takeRoomFromLink,peekRoom,type RoomTour} from './rooms';
 
 const CampusCare = lazy(() => import('./campuscare'));
 
@@ -16,9 +16,12 @@ export default function CampusCareEntry() {
  const [verified, setVerified] = useState(false);
  const [status, setStatus] = useState<AccessStatus>({});
  const [initialError, setInitialError] = useState('');
+ const [room, setRoom] = useState<RoomTour|null>(null);
 
  useEffect(() => {
   takeRoomFromLink();
+  const scanned = peekRoom();
+  if (scanned) queueMicrotask(() => setRoom(scanned));
   let active = true;
   accessStatus().then((result) => {
    if (!active) return;
@@ -31,5 +34,5 @@ export default function CampusCareEntry() {
  }, []);
 
  if (verified) return <Suspense fallback={<WorkspaceLoading/>}><CampusCare initiallyVerified/></Suspense>;
- return <VerificationPanel status={status} initialError={initialError} onVerified={() => setVerified(true)} onCodeSent={() => { void import('./campuscare').catch(() => {}); }}/>
+ return <VerificationPanel status={status} room={room} initialError={initialError} onVerified={() => setVerified(true)} onCodeSent={() => { void import('./campuscare').catch(() => {}); }}/>
 }
