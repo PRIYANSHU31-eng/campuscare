@@ -9,11 +9,15 @@ import '../algorithms.dart';
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
+import 'rooms.dart';
 
 /// Three short steps: where you are, what's wrong, a photo. Returns the new complaint id.
 class ReportScreen extends StatefulWidget {
-  const ReportScreen({super.key, required this.state});
+  const ReportScreen({super.key, required this.state, this.room});
   final AppState state;
+
+  /// Set when the report started from a room's QR code: that room is filled in and named in the report.
+  final RoomTour? room;
   @override
   State<ReportScreen> createState() => _ReportScreenState();
 }
@@ -28,7 +32,7 @@ class _ReportScreenState extends State<ReportScreen> {
   List<Json> _candidates = [];
   String _building = '', _floor = '', _location = '';
   String _category = categories.first;
-  final _item = TextEditingController();
+  late final _item = TextEditingController(text: widget.room == null ? '' : '${widget.room!.name}, ');
   final _title = TextEditingController();
   final _details = TextEditingController();
   String _visibility = 'shared';
@@ -113,6 +117,17 @@ class _ReportScreenState extends State<ReportScreen> {
           _building = c.length == 1 ? str(c.first, 'id') : '';
           _floor = '';
           _location = '';
+          final room = widget.room;
+          if (room != null) {
+            final b = c.where((x) => room.building.hasMatch(str(x, 'name'))).firstOrNull;
+            if (b != null) _building = str(b, 'id');
+            final here = s.locations.where((l) => str(l, 'building_id') == _building).toList();
+            final floors = here.map((l) => str(l, 'floor')).toSet().toList();
+            _floor = floors.where((f) => room.floor?.hasMatch(f) ?? false).firstOrNull ?? (floors.length == 1 ? floors.first : '');
+            final rooms = here.where((l) => str(l, 'floor') == _floor).toList();
+            final pick = rooms.where((l) => room.room?.hasMatch(str(l, 'name')) ?? false).firstOrNull ?? (rooms.length == 1 ? rooms.first : null);
+            _location = pick == null ? '' : str(pick, 'id');
+          }
           _receivedAt = 0;
           _step = 1;
         });
@@ -135,12 +150,20 @@ class _ReportScreenState extends State<ReportScreen> {
         });
       });
 
+  /// A report from a room's QR code says so at the end, so staff know where it came from (as on the website).
+  String _withRoom(String details) {
+    final room = widget.room;
+    if (room == null) return details;
+    final where = '\n\nReported from the QR code at ${room.name} (${room.place}).';
+    return (details.length > 3000 - where.length ? details.substring(0, 3000 - where.length) : details) + where;
+  }
+
   void _submit() => _run(() async {
         final r = await s.act('submit', {
           'sessionId': _session,
           'locationId': _location,
           'title': _title.text.trim(),
-          'description': _details.text.trim(),
+          'description': _withRoom(_details.text.trim()),
           'item': _item.text.trim(),
           'category': _category,
           'visibility': _visibility,
@@ -176,7 +199,8 @@ class _ReportScreenState extends State<ReportScreen> {
           child: ListView(padding: const EdgeInsets.fromLTRB(20, 4, 20, 32), children: [
             _Steps(current: _step),
             const SizedBox(height: 18),
-            if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator(color: Palette.accent, backgroundColor: Palette.accentSoft)),
+            if (_busy) Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator(color: Palette.accent, backgroundColor: Palette.accentSoft)),
+            if (widget.room case final room?) ...[RoomNote(room: room, signedIn: true), const SizedBox(height: 14)],
             if (_error.isNotEmpty) ...[Note(_error, error: true), const SizedBox(height: 14)],
             ...switch (_step) {
               0 => _whereStep(text),
@@ -285,14 +309,14 @@ class _ReportScreenState extends State<ReportScreen> {
       Wrap(spacing: 8, runSpacing: 8, children: [
         for (final c in categories)
           ChoiceChip(
-            avatar: Icon(categoryIcon(c), size: 18, color: _category == c ? Colors.white : Palette.accent),
+            avatar: Icon(categoryIcon(c), size: 18, color: _category == c ? Palette.onAccent : Palette.accent),
             label: Text(c),
             selected: _category == c,
             showCheckmark: false,
             selectedColor: Palette.accent,
             backgroundColor: Palette.card,
-            side: const BorderSide(color: Palette.line),
-            labelStyle: TextStyle(color: _category == c ? Colors.white : Palette.ink2),
+            side: BorderSide(color: Palette.line),
+            labelStyle: TextStyle(color: _category == c ? Palette.onAccent : Palette.ink2),
             onSelected: (_) => setState(() => _category = c),
           ),
       ]),
@@ -347,7 +371,7 @@ class _ReportScreenState extends State<ReportScreen> {
           child: _photo != null
               ? Image.memory(_photo!, fit: BoxFit.cover, width: double.infinity)
               : Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Icon(Icons.photo_camera_outlined, size: 44, color: Palette.accent),
+                  Icon(Icons.photo_camera_outlined, size: 44, color: Palette.accent),
                   const SizedBox(height: 8),
                   Text('Tap to open the camera', style: text.titleMedium),
                 ]),
@@ -419,7 +443,7 @@ class _Suggestion extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: Palette.accentSoft, borderRadius: BorderRadius.circular(14)),
       child: Row(children: [
-        const Icon(Icons.auto_awesome_outlined, color: Palette.accent, size: 22),
+        Icon(Icons.auto_awesome_outlined, color: Palette.accent, size: 22),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -432,7 +456,7 @@ class _Suggestion extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         picked
-            ? const Icon(Icons.check_circle, color: Palette.green)
+            ? Icon(Icons.check_circle, color: Palette.green)
             : TextButton(onPressed: onUse, child: const Text('Use')),
       ]),
     );

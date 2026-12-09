@@ -74,7 +74,7 @@ class _TicketScreenState extends State<TicketScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(str(t, 'ticket_no', 'Complaint')), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh), tooltip: 'Refresh')]),
       body: _data == null
-          ? Center(child: _loading ? const CircularProgressIndicator(color: Palette.accent) : Padding(padding: const EdgeInsets.all(24), child: Note(_error, error: true)))
+          ? Center(child: _loading ? CircularProgressIndicator(color: Palette.accent) : Padding(padding: const EdgeInsets.all(24), child: Note(_error, error: true)))
           : RefreshIndicator(
               color: Palette.accent,
               onRefresh: _load,
@@ -84,7 +84,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 Text(str(t, 'title'), style: text.headlineMedium),
                 const SizedBox(height: 6),
                 Row(children: [
-                  const Icon(Icons.place_outlined, size: 16, color: Palette.muted),
+                  Icon(Icons.place_outlined, size: 16, color: Palette.muted),
                   const SizedBox(width: 4),
                   Expanded(child: Text([str(t, 'building'), str(t, 'floor'), str(t, 'room')].where((v) => v.isNotEmpty).join(' · '), style: text.bodyMedium)),
                 ]),
@@ -93,7 +93,7 @@ class _TicketScreenState extends State<TicketScreen> {
                 if (_photo != null)
                   ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.memory(_photo!, height: 230, width: double.infinity, fit: BoxFit.cover))
                 else if (flag(ev, 'available'))
-                  Container(height: 120, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.sunk, borderRadius: BorderRadius.circular(16)), child: const CircularProgressIndicator(color: Palette.accent)),
+                  Container(height: 120, alignment: Alignment.center, decoration: BoxDecoration(color: Palette.sunk, borderRadius: BorderRadius.circular(16)), child: CircularProgressIndicator(color: Palette.accent)),
                 const SizedBox(height: 16),
                 _Section(title: 'What happened', children: [
                   Text(str(t, 'description'), style: text.bodyLarge),
@@ -164,7 +164,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         decoration: BoxDecoration(color: Palette.sunk, borderRadius: BorderRadius.circular(99)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 15, color: Palette.ink2), const SizedBox(width: 6), Text(label, style: const TextStyle(fontSize: 13, color: Palette.ink2))]),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 15, color: Palette.ink2), const SizedBox(width: 6), Text(label, style: TextStyle(fontSize: 13, color: Palette.ink2))]),
       );
 }
 

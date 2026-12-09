@@ -34,4 +34,20 @@ void main() {
     expect(at(0.0, 1.0), [0, 0, 0]); // and the bottom edge the floor
     expect(strip.width / strip.height, closeTo(2 * 3.14159265 / (2 * 1.42815), 0.01));
   });
+
+  test('the door QR codes open their own rooms, and other codes open nothing', () {
+    expect(roomFromLink('https://campuscare.campuscare-preview.workers.dev/?room=bsn-cr-303')?.name, 'Classroom BSN-CR-303');
+    expect(roomFromLink('https://campuscare.campuscare-preview.workers.dev/?room=charles-babbage-lab')?.name, 'Charles Babbage Lab');
+    expect(roomFromLink('https://campuscare.campuscare-preview.workers.dev/'), isNull);
+    expect(roomFromLink('https://example.com/?room=unknown'), isNull);
+    expect(roomFromLink('not a link'), isNull);
+    expect(roomFromLink(null), isNull);
+  });
+
+  test('each room finds its building and floor by name', () {
+    final room = roomFromLink('?room=bsn-cr-303')!;
+    expect(room.building.hasMatch('BSN Block'), isTrue);
+    expect(room.floor!.hasMatch('Third floor'), isTrue);
+    expect(room.building.hasMatch('Library'), isFalse);
+  });
 }

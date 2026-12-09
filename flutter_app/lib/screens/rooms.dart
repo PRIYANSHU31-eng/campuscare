@@ -13,19 +13,44 @@ import '../theme.dart';
 /// The two rooms our guide asked us to demo, each as a 360° view you turn with a finger.
 /// Same rooms and pictures as the website's "360 view" page.
 class RoomTour {
-  const RoomTour({required this.name, required this.place, required this.credit, required this.load});
-  final String name, place, credit;
+  const RoomTour({required this.id, required this.name, required this.place, required this.credit, required this.load, required this.building, this.floor, this.room});
+  final String id, name, place, credit;
   final Future<ui.Image> Function() load;
+
+  /// How to find this room in the campus's building, floor and room lists when its QR code is scanned
+  /// (the same rules as the website's app/rooms.ts).
+  final RegExp building;
+  final RegExp? floor, room;
 }
+
+/// A room QR code holds the website address with `?room=<id>`. Returns that room, or null for any other code.
+RoomTour? roomFromLink(String? text) {
+  final uri = Uri.tryParse(text?.trim() ?? '');
+  final id = uri?.queryParameters['room'];
+  for (final r in roomTours) {
+    if (r.id == id) return r;
+  }
+  return null;
+}
+
+/// A room whose QR code was scanned (or whose link opened the app), waiting for the report form.
+final pendingRoom = ValueNotifier<RoomTour?>(null);
 
 final roomTours = [
   RoomTour(
+    id: 'bsn-cr-303',
+    building: RegExp('bsn', caseSensitive: false),
+    floor: RegExp(r'third|\b3', caseSensitive: false),
+    room: RegExp('classroom|303', caseSensitive: false),
     name: 'Classroom BSN-CR-303',
     place: 'BSN Block, third floor · Department of ISE',
     credit: 'Made from our own photos of the room, joined into one view. Faces are blurred.',
     load: () => _asset('assets/rooms/bsn-cr-303.jpg'),
   ),
   RoomTour(
+    id: 'charles-babbage-lab',
+    building: RegExp('babbage|csbs', caseSensitive: false),
+    room: RegExp('lab', caseSensitive: false),
     name: 'Charles Babbage Lab',
     place: 'Computer lab · CSBS department',
     credit: 'The lab’s 360° photo comes from BMSIT’s official virtual tour (bmsit.ac.in).',
@@ -190,9 +215,9 @@ class _RoomChoice extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tour.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Palette.ink)),
+            Text(tour.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, color: Palette.ink)),
             const SizedBox(height: 2),
-            Text(tour.place, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Palette.muted)),
+            Text(tour.place, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Palette.muted)),
           ]),
         ),
       ),
@@ -383,4 +408,35 @@ class _StripPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StripPainter old) => old.image != image || old.turn != turn || old.tilt != tilt || old.height != height;
+}
+
+/// Says which room's QR code was scanned: on the sign-in screen and at the top of the report form.
+class RoomNote extends StatelessWidget {
+  const RoomNote({super.key, required this.room, required this.signedIn});
+  final RoomTour room;
+  final bool signedIn;
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        decoration: BoxDecoration(
+          color: Palette.accentSoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border(left: BorderSide(color: Palette.accent, width: 4)),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.qr_code_2, color: Palette.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(signedIn ? 'Reporting from ${room.name}' : 'You scanned the QR code for ${room.name}', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.ink)),
+              const SizedBox(height: 2),
+              Text(
+                signedIn ? '${room.place}. You scanned this room’s QR code, so its name is already in “Which item?”.' : '${room.place}. Sign in and the report form opens for this room.',
+                style: TextStyle(color: Palette.ink2, height: 1.35),
+              ),
+            ]),
+          ),
+        ]),
+      );
 }

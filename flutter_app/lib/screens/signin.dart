@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../api.dart';
 import '../state.dart';
 import '../theme.dart';
+import 'rooms.dart';
 
 /// Sign in with a college or work email and the 6-digit code it receives. No password.
 class SignInScreen extends StatefulWidget {
@@ -92,7 +93,7 @@ class _SignInScreenState extends State<SignInScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
           children: [
-            const Align(alignment: Alignment.centerLeft, child: BrandHeader()),
+            const Row(children: [Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(child: BrandHeader()))), SizedBox(width: 8), ThemeToggle(label: true)]),
             const SizedBox(height: 14),
             const Divider(),
             const SizedBox(height: 28),
@@ -107,6 +108,10 @@ class _SignInScreenState extends State<SignInScreen> {
               style: text.bodyLarge?.copyWith(color: Palette.ink2),
             ),
             const SizedBox(height: 28),
+            ValueListenableBuilder<RoomTour?>(
+              valueListenable: pendingRoom,
+              builder: (context, room, _) => room == null ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(bottom: 16), child: RoomNote(room: room, signedIn: false)),
+            ),
             if (_error.isNotEmpty) ...[Note(_error, error: true), const SizedBox(height: 16)],
             if (!sent) ...[
               TextField(
@@ -170,7 +175,7 @@ class _SignInScreenState extends State<SignInScreen> {
 class _Spinner extends StatelessWidget {
   const _Spinner();
   @override
-  Widget build(BuildContext context) => const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white));
+  Widget build(BuildContext context) => SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Palette.onAccent));
 }
 
 class _ReportKinds extends StatelessWidget {
@@ -189,7 +194,7 @@ class _ReportKinds extends StatelessWidget {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(categoryIcon(c), size: 15, color: Palette.bmsBlue),
                 const SizedBox(width: 6),
-                Text(c == 'Other' ? 'Anything else' : c, style: const TextStyle(fontSize: 12.5, color: Palette.ink2)),
+                Text(c == 'Other' ? 'Anything else' : c, style: TextStyle(fontSize: 12.5, color: Palette.ink2)),
               ]),
             ),
         ]),
@@ -213,7 +218,7 @@ class _CampusCard extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(22),
       child: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Palette.bmsBlue, Palette.bmsBlueDeep])),
+        decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF1550F0), Color(0xFF1A3C9E)])),
         child: Stack(children: [
           Positioned(
             right: -70,

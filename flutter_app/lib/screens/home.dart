@@ -7,6 +7,7 @@ import 'admin.dart';
 import 'insights.dart';
 import 'report.dart';
 import 'rooms.dart';
+import 'scan.dart';
 import 'ticket.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,6 +24,19 @@ class _HomeScreenState extends State<HomeScreen> {
   String _query = '';
 
   AppState get s => widget.state;
+
+  @override
+  void initState() {
+    super.initState();
+    pendingRoom.addListener(_takePendingRoom);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _takePendingRoom());
+  }
+
+  @override
+  void dispose() {
+    pendingRoom.removeListener(_takePendingRoom);
+    super.dispose();
+  }
 
   Future<void> _refresh() async {
     try {
@@ -52,13 +66,27 @@ class _HomeScreenState extends State<HomeScreen> {
     _refresh();
   }
 
-  void _report() async {
-    final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => ReportScreen(state: s)));
+  void _report({RoomTour? room}) async {
+    final id = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => ReportScreen(state: s, room: room)));
     await _refresh();
     if (id != null && id.isNotEmpty && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Thanks! Your report was sent for checking.')));
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => TicketScreen(state: s, ticketId: id)));
     }
+  }
+
+  /// Scans a room's door QR code, then opens the report form for that room.
+  void _scan() async {
+    final room = await Navigator.of(context).push<RoomTour>(MaterialPageRoute(builder: (_) => const ScanRoomScreen()));
+    if (room != null && mounted) _report(room: room);
+  }
+
+  /// A room link that opened the app (or one scanned before sign-in) opens its report form.
+  void _takePendingRoom() {
+    final room = pendingRoom.value;
+    if (room == null || !mounted) return;
+    pendingRoom.value = null;
+    _report(room: room);
   }
 
   bool get _canManage => s.role == 'admin' || s.role == 'verifier';
@@ -142,8 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(Icons.admin_panel_settings_outlined, size: 20),
                           label: Text(s.role == 'admin' ? 'Admin' : 'Verify'),
                         ),
-                      IconButton(onPressed: _rooms, tooltip: '360 view of the demo rooms', icon: const Icon(Icons.threesixty, color: Palette.accent)),
-                      IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: _displayName.isEmpty ? const Icon(Icons.person_outline, color: Palette.accent) : Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
+                      const ThemeToggle(),
+                      IconButton(onPressed: _rooms, tooltip: '360 view of the demo rooms', icon: Icon(Icons.threesixty, color: Palette.accent)),
+                      IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: _displayName.isEmpty ? Icon(Icons.person_outline, color: Palette.accent) : Text(_initials(), style: TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
                     ]),
                   ),
                 ),
@@ -157,6 +186,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 4),
                       Text(openCount == 0 ? 'Nothing waiting right now. Nice.' : '$openCount ${openCount == 1 ? 'problem is' : 'problems are'} still being worked on.', style: text.bodyMedium),
                       const SizedBox(height: 14),
+                      _ScanCard(onTap: _scan),
+                      const SizedBox(height: 10),
                       _RoomsCard(onTap: _rooms),
                       const SizedBox(height: 14),
                       TextField(
@@ -175,9 +206,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 selected: _filter == f,
                                 onSelected: (_) => setState(() => _filter = f),
                                 selectedColor: Palette.ink,
-                                labelStyle: TextStyle(color: _filter == f ? Colors.white : Palette.ink2, fontWeight: FontWeight.w600),
+                                labelStyle: TextStyle(color: _filter == f ? Palette.paper : Palette.ink2, fontWeight: FontWeight.w600),
                                 backgroundColor: Palette.card,
-                                side: const BorderSide(color: Palette.line),
+                                side: BorderSide(color: Palette.line),
                                 showCheckmark: false,
                                 shape: const StadiumBorder(),
                               ),
@@ -226,6 +257,38 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// Opens the camera to scan the QR code at a room's door.
+class _ScanCard extends StatelessWidget {
+  const _ScanCard({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Palette.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Palette.line)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Icon(Icons.qr_code_scanner, color: Palette.accent),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Scan a room’s QR code', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.ink)),
+                const SizedBox(height: 2),
+                Text('At the classroom or lab door. The room is filled in for you.', style: TextStyle(fontSize: 12.5, color: Palette.muted)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: Palette.accent),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
 /// Opens the 360° views of the classroom and lab used in the demo.
 class _RoomsCard extends StatelessWidget {
   const _RoomsCard({required this.onTap});
@@ -238,7 +301,7 @@ class _RoomsCard extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: const Padding(
+        child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           child: Row(children: [
             Icon(Icons.threesixty, color: Palette.accent),

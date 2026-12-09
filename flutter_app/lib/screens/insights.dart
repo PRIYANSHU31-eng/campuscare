@@ -117,7 +117,7 @@ class _InfoButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
         tooltip: 'How it works',
         visualDensity: VisualDensity.compact,
-        icon: const Icon(Icons.info_outline, color: Palette.accent, size: 20),
+        icon: Icon(Icons.info_outline, color: Palette.accent, size: 20),
         onPressed: () => showHowItWorks(context, topic),
       );
 }
@@ -297,7 +297,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
     super.build(context);
     final text = Theme.of(context).textTheme;
     if (_data == null) {
-      return Center(child: _loading ? const CircularProgressIndicator(color: Palette.accent) : Padding(padding: const EdgeInsets.all(24), child: Note(_error, error: true)));
+      return Center(child: _loading ? CircularProgressIndicator(color: Palette.accent) : Padding(padding: const EdgeInsets.all(24), child: Note(_error, error: true)));
     }
     final tickets = list(_data, 'tickets');
     final open = tickets.where((t) => !['resolved', 'closed'].contains(str(t, 'status')) && !['duplicate', 'not_confirmed'].contains(str(t, 'verification'))).toList()
@@ -338,7 +338,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
           if (assignments.isEmpty) const _None('No verified complaint is waiting for a technician.'),
           for (final a in assignments)
             _Row(
-              leading: const Icon(Icons.engineering_outlined, color: Palette.accent),
+              leading: Icon(Icons.engineering_outlined, color: Palette.accent),
               title: _title(str(a, 'jobId')),
               subtitle: str(a, 'technicianId').isEmpty
                   ? 'No one free who covers this site'
@@ -365,7 +365,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
           if (reuse.isEmpty) const _None('Every photo is different.'),
           for (final r in reuse.take(6))
             _Row(
-              leading: const Icon(Icons.image_search_outlined, color: Palette.red),
+              leading: Icon(Icons.image_search_outlined, color: Palette.red),
               title: '${_name(str(r, 'a'))} and ${_name(str(r, 'b'))} share a photo',
               subtitle: '${num_(r, 'distance')} of 64 bits differ',
               onTap: () => _open(str(r, 'a')),
@@ -376,7 +376,7 @@ class _InsightsTabState extends State<InsightsTab> with AutomaticKeepAliveClient
           if (hotspots.isEmpty) const _None('No place has 4 or more complaints within a week.'),
           for (final h in hotspots)
             _Row(
-              leading: const Icon(Icons.local_fire_department_outlined, color: Palette.cta),
+              leading: Icon(Icons.local_fire_department_outlined, color: Palette.cta),
               title: '${(h['members'] as List? ?? const []).length} complaints${() {
                 final ids = (h['members'] as List? ?? const []).map((e) => '$e').toList();
                 final place = ids.isEmpty ? '' : _place(ids.first);
@@ -460,7 +460,7 @@ class _Row extends StatelessWidget {
                 Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
               ]),
             ),
-            if (onTap != null) const Icon(Icons.chevron_right, color: Palette.muted),
+            if (onTap != null) Icon(Icons.chevron_right, color: Palette.muted),
           ]),
         ),
       );
