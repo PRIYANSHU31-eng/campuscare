@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'admin.dart';
 import 'insights.dart';
 import 'report.dart';
+import 'rooms.dart';
 import 'ticket.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -111,6 +112,8 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _rooms() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RoomToursScreen()));
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -139,6 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           icon: const Icon(Icons.admin_panel_settings_outlined, size: 20),
                           label: Text(s.role == 'admin' ? 'Admin' : 'Verify'),
                         ),
+                      IconButton(onPressed: _rooms, tooltip: '360 view of the demo rooms', icon: const Icon(Icons.threesixty, color: Palette.accent)),
                       IconButton(onPressed: _profile, tooltip: 'Your account', icon: CircleAvatar(backgroundColor: Palette.accentSoft, child: _displayName.isEmpty ? const Icon(Icons.person_outline, color: Palette.accent) : Text(_initials(), style: const TextStyle(color: Palette.accent, fontWeight: FontWeight.w700)))),
                     ]),
                   ),
@@ -152,7 +156,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Text(firstName.isEmpty ? 'Hello' : 'Hi $firstName', style: text.headlineMedium),
                       const SizedBox(height: 4),
                       Text(openCount == 0 ? 'Nothing waiting right now. Nice.' : '$openCount ${openCount == 1 ? 'problem is' : 'problems are'} still being worked on.', style: text.bodyMedium),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 14),
+                      _RoomsCard(onTap: _rooms),
+                      const SizedBox(height: 14),
                       TextField(
                         onChanged: (v) => setState(() => _query = v),
                         decoration: const InputDecoration(hintText: 'Search by room, item or number', prefixIcon: Icon(Icons.search), isDense: true),
@@ -217,6 +223,38 @@ class _HomeScreenState extends State<HomeScreen> {
     final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.isEmpty) return '?';
     return (parts.first[0] + (parts.length > 1 ? parts.last[0] : '')).toUpperCase();
+  }
+}
+
+/// Opens the 360° views of the classroom and lab used in the demo.
+class _RoomsCard extends StatelessWidget {
+  const _RoomsCard({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Palette.accentSoft,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(children: [
+            Icon(Icons.threesixty, color: Palette.accent),
+            SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Look around in 360°', style: TextStyle(fontWeight: FontWeight.w700, color: Palette.ink)),
+                SizedBox(height: 2),
+                Text('Classroom BSN-CR-303 and the Charles Babbage Lab', style: TextStyle(fontSize: 12.5, color: Palette.muted)),
+              ]),
+            ),
+            Icon(Icons.chevron_right, color: Palette.accent),
+          ]),
+        ),
+      ),
+    );
   }
 }
 
