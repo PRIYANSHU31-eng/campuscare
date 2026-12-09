@@ -26,6 +26,7 @@ import StudentHome from './home-student';
 import {HelpPage,MapPage,ProfilePage,UpdatesPage} from './more-pages';
 import {useScrollFeel} from './scroll-feel';
 import RoomTours from './room-tour';
+import {pendingRoom,type RoomTour} from './rooms';
 import type {AdminDialogConfig,ApiError,CampusIdentity,Complaint,Location as CampusLocation,Member,Notification,Organisation,Site,Workspace} from '@/lib/models';
 type ModelContextTool={name:string;description:string;inputSchema:Record<string,unknown>;annotations?:Record<string,boolean>;execute:(input:unknown)=>unknown};
 type ModelContextApi={registerTool:(tool:ModelContextTool,options:{signal:AbortSignal})=>Promise<unknown>|unknown};
@@ -36,6 +37,7 @@ const byPriority=(a:Complaint,b:Complaint)=>(b.priority_score??0)-(a.priority_sc
 export default function CampusCare({initiallyVerified=false}: {initiallyVerified?: boolean}){
  const [user,setUser]=useState<CampusIdentity|null>(null),[orgs,setOrgs]=useState<Organisation[]>([]),[orgId,setOrgId]=useState(''),[ws,setWs]=useState<Workspace|null>(null),[loading,setLoading]=useState(true),[signedOut,setSignedOut]=useState(false),[error,setError]=useState(''),[page,setPage]=useState('overview'),[search,setSearch]=useState(''),[status,setStatus]=useState('all'),[siteFilter,setSiteFilter]=useState('all'),[tab,setTab]=useState('all'),[detail,setDetail]=useState(''),[report,setReport]=useState(false),[adminDialog,setAdminDialog]=useState<AdminDialogConfig|null>(null),[deactivate,setDeactivate]=useState<Member|null>(null);
  const [verification,setVerification]=useState<AccessStatus|null>(null),requestEpoch=useRef(0),[sort,setSort]=useState('newest');
+ const [room,setRoom]=useState<RoomTour|null>(null);
  const org=orgs.find(o=>o.id===orgId),isAdmin=ws?.member.role==='admin',isReviewer=['admin','verifier'].includes(ws?.member.role??'');
  const clearWorkspace=useCallback(()=>{requestEpoch.current++;setUser(null);setOrgs([]);setWs(null);setOrgId('');setDetail('');setReport(false);setAdminDialog(null);setDeactivate(null);setLoading(false);},[]);
  const sameAccount=useCallback((access:AccessStatus)=>user?.id===access.userId&&user?.email?.trim().toLowerCase()===access.email?.trim().toLowerCase(),[user]);
@@ -50,6 +52,8 @@ export default function CampusCare({initiallyVerified=false}: {initiallyVerified
  useEffect(()=>{if(org?.color)document.documentElement.style.setProperty('--color-org',org.color)},[org?.color]);
  const ready=!loading&&!signedOut&&!verification&&!!org&&!!ws&&!!user;
  useScrollFeel(page,ready);
+ // A scanned door QR code opens the report form for that room once the person is signed in.
+ useEffect(()=>{if(!ready)return;const scanned=pendingRoom();if(!scanned)return;queueMicrotask(()=>{setRoom(scanned);setReport(true);});},[ready]);
  async function refresh(){if(await bootstrap())await loadWorkspace()}
  async function follow(t:Complaint){try{await api('follow',{orgId,ticketId:t.id});toast.success('You’re following this issue.');await loadWorkspace()}catch(e){toast.error((e as Error).message)}}
  const tickets=useMemo(()=>ws?.tickets??[],[ws]),pending=tickets.filter(t=>['pending','needs_info'].includes(t.verification)||t.reopen==='pending'),open=tickets.filter(t=>!['resolved','closed'].includes(t.status)&&!['duplicate','not_confirmed'].includes(t.verification)),resolved=tickets.filter(t=>['resolved','closed'].includes(t.status));
@@ -100,7 +104,7 @@ export default function CampusCare({initiallyVerified=false}: {initiallyVerified
  </main>
  <footer className="app-foot"><div><span>CampusCare, {org.name} · the facility help desk for colleges and workplaces</span><span>Location-assisted reporting</span></div></footer>
  {adminDialog&&<AdminDialog key={adminDialog.type+(adminDialog.record?.id||'')} config={adminDialog} org={org} workspace={ws} onClose={()=>setAdminDialog(null)} onSaved={async()=>{await loadWorkspace(orgId)}}/>}
- {report&&<ReportDialog org={org} workspace={ws} onClose={()=>setReport(false)} onFollow={follow} onCreated={async(id:string)=>{await loadWorkspace();setDetail(id)}}/>}
+ {report&&<ReportDialog org={org} workspace={ws} room={room} onClose={()=>{setReport(false);setRoom(null)}} onFollow={follow} onCreated={async(id:string)=>{await loadWorkspace();setDetail(id)}}/>}
  {detail&&<TicketSheet key={detail} id={detail} org={org} workspace={ws} onClose={()=>setDetail('')} onChanged={()=>loadWorkspace()}/>}
  <AlertDialog open={!!deactivate} onOpenChange={o=>!o&&setDeactivate(null)}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Deactivate {deactivate?.name}?</AlertDialogTitle><AlertDialogDescription>This removes their access to this workspace. Existing complaint history will be retained.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={async()=>{const member=deactivate;if(!member)return;try{await api('deactivate_member',{orgId,memberId:member.id});setDeactivate(null);await loadWorkspace();toast.success('Membership deactivated.')}catch(e){toast.error((e as Error).message)}}}>Deactivate</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  </div>;

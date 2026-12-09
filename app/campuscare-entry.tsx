@@ -4,6 +4,7 @@ import {lazy, Suspense, useEffect, useState} from 'react';
 import {Busy, BrandMark} from './ui';
 import VerificationPanel from './signin-panel';
 import {accessStatus, type AccessStatus} from './access-client';
+import {takeRoomFromLink} from './rooms';
 
 const CampusCare = lazy(() => import('./campuscare'));
 
@@ -17,6 +18,7 @@ export default function CampusCareEntry() {
  const [initialError, setInitialError] = useState('');
 
  useEffect(() => {
+  takeRoomFromLink();
   let active = true;
   accessStatus().then((result) => {
    if (!active) return;
